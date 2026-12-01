@@ -619,65 +619,75 @@
           <thead><tr>
             <th scope="col">項目</th>
             <th scope="col" class="col-us">MVT-3D<br><small>多視点カメラ</small></th>
+            <th scope="col">ミリ波レーダー<br><small>60 GHz 帯など</small></th>
+            <th scope="col">レーザー測域センサ<br><small>2D LiDAR</small></th>
             <th scope="col">タグ方式<br><small>UWB・ビーコン</small></th>
             <th scope="col">AI カメラ<br><small>1 台</small></th>
-            <th scope="col">LiDAR<br><small>2D スキャン</small></th>
             <th scope="col">モーションキャプチャ<br><small>マーカー式</small></th>
           </tr></thead>
           <tbody>
             <tr><th scope="row">身に着けるもの</th>
               <td class="col-us"><b class="mk">◎</b><span>不要</span></td>
-              <td><b class="mk">×</b><span>全員にタグが必要</span></td>
               <td><b class="mk">◎</b><span>不要</span></td>
+              <td><b class="mk">◎</b><span>不要</span></td>
+              <td><b class="mk">×</b><span>全員にタグが必要</span></td>
               <td><b class="mk">◎</b><span>不要</span></td>
               <td><b class="mk">×</b><span>スーツ・マーカーが必要</span></td></tr>
             <tr><th scope="row">3 次元の位置</th>
               <td class="col-us"><b class="mk">◎</b><span>高さを含む 3D</span></td>
+              <td><b class="mk">○</b><span>粗い 3D 位置</span></td>
+              <td><b class="mk">△</b><span>スキャン面の 2D</span></td>
               <td><b class="mk">○</b><span>主に床面の位置</span></td>
               <td><b class="mk">△</b><span>床面の位置を推定</span></td>
-              <td><b class="mk">△</b><span>スキャン面の 2D</span></td>
               <td><b class="mk">◎</b><span>3D</span></td></tr>
             <tr><th scope="row">姿勢（骨格）</th>
               <td class="col-us"><b class="mk">◎</b><span>17 関節の 3D 骨格</span></td>
+              <td><b class="mk">△</b><span>転倒など大まかな状態のみ</span></td>
+              <td><b class="mk">×</b><span>分からない</span></td>
               <td><b class="mk">×</b><span>分からない</span></td>
               <td><b class="mk">○</b><span>画面上の 2D 骨格</span></td>
-              <td><b class="mk">×</b><span>分からない</span></td>
               <td><b class="mk">◎</b><span>高精度</span></td></tr>
             <tr><th scope="row">物陰・人の陰</th>
               <td class="col-us"><b class="mk">◎</b><span>6 方向から補い合う</span></td>
+              <td><b class="mk">○</b><span>布や薄い壁は透過、金属で誤検知</span></td>
+              <td><b class="mk">△</b><span>手前の人の陰は見えない</span></td>
               <td><b class="mk">○</b><span>金属の近くで誤差</span></td>
               <td><b class="mk">×</b><span>隠れると途切れる</span></td>
-              <td><b class="mk">△</b><span>手前の人の陰は見えない</span></td>
               <td><b class="mk">○</b><span>多数のカメラで補う</span></td></tr>
             <tr><th scope="row">すれ違い・似た服装での ID</th>
               <td class="col-us"><b class="mk">◎</b><span>位置・追跡番号・外観・顔で判断</span></td>
+              <td><b class="mk">△</b><span>近づいた人どうしの分離が難しい</span></td>
+              <td><b class="mk">×</b><span>形だけでは区別できない</span></td>
               <td><b class="mk">◎</b><span>タグごとに固有</span></td>
               <td><b class="mk">×</b><span>入れ替わりやすい</span></td>
-              <td><b class="mk">×</b><span>形だけでは区別できない</span></td>
               <td><b class="mk">○</b><span>マーカー配置で区別</span></td></tr>
             <tr><th scope="row">位置精度</th>
               <td class="col-us"><b class="mk">○</b><span>約 50 mm</span></td>
               <td><b class="mk">△</b><span>10〜30 cm 程度</span></td>
-              <td><b class="mk">△</b><span>離れるほど低下</span></td>
               <td><b class="mk">○</b><span>数 cm</span></td>
+              <td><b class="mk">△</b><span>10〜30 cm 程度</span></td>
+              <td><b class="mk">△</b><span>離れるほど低下</span></td>
               <td><b class="mk">◎</b><span>1 mm 以下</span></td></tr>
             <tr><th scope="row">人数が増えたとき</th>
               <td class="col-us"><b class="mk">◎</b><span>追加の作業なし</span></td>
-              <td><b class="mk">△</b><span>人数分のタグの配布・充電</span></td>
+              <td><b class="mk">△</b><span>人数が多いと分離・追跡が難しい</span></td>
               <td><b class="mk">△</b><span>重なりが増えて途切れる</span></td>
+              <td><b class="mk">△</b><span>人数分のタグの配布・充電</span></td>
               <td><b class="mk">△</b><span>重なりが増えて途切れる</span></td>
               <td><b class="mk">×</b><span>計測する人だけ</span></td></tr>
             <tr><th scope="row">現場での運用</th>
               <td class="col-us"><b class="mk">◎</b><span>普段の作業のまま</span></td>
-              <td><b class="mk">△</b><span>着け忘れ・電池切れ</span></td>
               <td><b class="mk">◎</b><span>普段の作業のまま</span></td>
+              <td><b class="mk">◎</b><span>普段の作業のまま</span></td>
+              <td><b class="mk">△</b><span>着け忘れ・電池切れ</span></td>
               <td><b class="mk">◎</b><span>普段の作業のまま</span></td>
               <td><b class="mk">×</b><span>専用の環境・準備が必要</span></td></tr>
             <tr><th scope="row">映像の扱い</th>
               <td class="col-us"><b class="mk">○</b><span>PC 内で処理し、外部には座標のみ</span></td>
               <td><b class="mk">◎</b><span>映像なし</span></td>
-              <td><b class="mk">△</b><span>製品によってはクラウドへ送信</span></td>
               <td><b class="mk">◎</b><span>映像なし</span></td>
+              <td><b class="mk">◎</b><span>映像なし</span></td>
+              <td><b class="mk">△</b><span>製品によってはクラウドへ送信</span></td>
               <td><b class="mk">○</b><span>計測用の映像のみ</span></td></tr>
           </tbody>
           <caption>◎ 非常に優れている　○ 優れている　△ 条件によっては可　× 不向き。他の方式の評価は一般的な製品の特徴にもとづくもので、個々の製品によって異なります。</caption>

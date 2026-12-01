@@ -563,12 +563,12 @@ table.wide { min-width: 720px; }
 .notice strong { display: block; font-weight: 500; margin-bottom: 4px; }
 
 /* 07 comparison */
-table.compare { min-width: 860px; }
+table.compare { min-width: 1000px; }
 table.compare th, table.compare td { padding-right: 12px; }
 table.compare thead th { white-space: normal; line-height: 1.4; vertical-align: bottom; }
 table.compare thead small { font-weight: 400; color: var(--faint); }
 table.compare tbody th { width: 11em; vertical-align: middle; }
-table.compare td { width: 15%; }
+table.compare td { width: 13%; }
 table.compare .col-us { background: var(--accent-soft); padding-left: 12px; }
 table.compare thead .col-us { color: var(--accent); font-weight: 700; border-bottom-color: var(--accent); }
 table.compare .mk { display: block; font-family: var(--sans); font-size: 18px; font-weight: 500; line-height: 1.3; color: var(--ink); }
