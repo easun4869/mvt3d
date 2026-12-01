@@ -259,7 +259,7 @@
           <p>空間内の一人ひとりに ID を付け、3 次元位置と速度を毎フレーム出力します。見えなくなった人は位置を予測しながら待ち、戻ってきたら同じ ID を引き継ぎます。誤検出による一瞬の「幽霊」は、一定時間続けて観測されるまで ID を確定しないことで抑えています。</p>
           <dl class="specs">
             <div><dt>出力</dt><dd>ID、位置 x・y・z（mm）、速度（mm/s）、観測状態</dd></div>
-            <div><dt>位置精度</dt><dd>約 50 mm（検証環境）</dd></div>
+            <div><dt>位置精度</dt><dd>約 50 mm（2D LiDAR・レーザー距離計を基準に実測）</dd></div>
             <div><dt>更新頻度</dt><dd>11.6 fps（5 名在室時）</dd></div>
             <div><dt>新しい ID の確定</dt><dd>1.5 秒続けて観測されたとき</dd></div>
             <div><dt>一時的な消失</dt><dd>30 秒以内に近くで再び観測されれば同じ ID。5 分以内は外観特徴でも照合</dd></div>
@@ -591,7 +591,7 @@
         <table class="data">
           <thead><tr><th scope="col">項目</th><th scope="col" class="n">値</th><th scope="col">条件</th></tr></thead>
           <tbody>
-            <tr class="em"><th scope="row">3D 位置精度</th><td class="n">約 50 mm</td><td class="cond">検証環境での実測</td></tr>
+            <tr class="em"><th scope="row">3D 位置精度</th><td class="n">約 50 mm</td><td class="cond">2D LiDAR（レーザー測域センサ）とレーザー距離計で測った位置を基準に、検証環境で実測</td></tr>
             <tr><th scope="row">3D 結果の更新頻度</th><td class="n">11.6 回/秒</td><td class="cond">5 名・6 台 1920×1080・推論入力 960 px、3,549 フレームの平均</td></tr>
             <tr><th scope="row">撮影から 3D 出力までの遅延</th><td class="n">平均 351 ms<br>P95 455 ms</td><td class="cond">同上</td></tr>
             <tr><th scope="row">ID の一貫性（IDF1）</th><td class="n">0.85</td><td class="cond">5 名・正解付き 3 区間の平均。評価用の固定構成※</td></tr>
@@ -863,7 +863,7 @@
         </details>
         <details>
           <summary>位置の精度はどのくらいですか。</summary>
-          <div class="answer"><p>検証環境での 3D 位置の精度は約 50 mm です。カメラ校正の誤差は、ループ閉合で 0.49° ／ 38 mm です。</p></div>
+          <div class="answer"><p>検証環境での 3D 位置の精度は約 50 mm です。2D LiDAR（レーザー測域センサ）とレーザー距離計で測った位置を基準に比べた値です。カメラ校正の誤差は、ループ閉合で 0.49° ／ 38 mm です。</p></div>
         </details>
         <details>
           <summary>人が危険エリアに入ってから、警報まで何秒かかりますか。</summary>
