@@ -56,6 +56,7 @@ class Replay {
     this.btnZone = fig.querySelector('[data-act="zone"]');
     this.seek = fig.querySelector('.viewer-seek');
     this.timeEl = fig.querySelector('.viewer-time');
+    this.evBox = fig.querySelector('.viewer-events');
 
     this.t = Number(fig.dataset.start) || 0;   // optional start time in seconds
     this.playing = !reduceMotion;
@@ -109,6 +110,7 @@ class Replay {
 
     this.buildScene();
     this.bindUI();
+    this.buildEvents();
     // the static trajectory figure stays visible until the 3D replay is ready (also covers file:// and no-JS)
     this.fallback.hidden = true;
     this.bar.hidden = false;
@@ -256,6 +258,28 @@ class Replay {
     this.seek.addEventListener('input', () => { this.t = Number(this.seek.value) / this.fps; this.kick(); });
   }
 
+  // crossing scenes: one button per event, jumps to 2 s before the closest approach
+  buildEvents() {
+    const evs = this.meta.events || [];
+    if (!this.evBox || !evs.length) return;
+    for (const ev of evs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const mm = String(Math.floor(ev.t / 60)).padStart(2, '0');
+      const ss = String(Math.floor(ev.t % 60)).padStart(2, '0');
+      b.textContent = `${mm}:${ss}  ID ${ev.ids[0]} × ID ${ev.ids[1]}`;
+      b.setAttribute('aria-label', `${Math.round(ev.t)} 秒付近、ID ${ev.ids[0]} と ID ${ev.ids[1]} のすれ違いへ移動`);
+      b.addEventListener('click', () => {
+        this.t = Math.max(0, ev.t - 2);
+        this.playing = true;
+        this.updateButtons();
+        this.kick();
+      });
+      this.evBox.append(b);
+    }
+    this.evBox.hidden = false;
+  }
+
   updateButtons() {
     this.btnPlay.textContent = this.playing ? '停止' : '再生';
     this.btnPlay.setAttribute('aria-label', this.playing ? '再生を停止' : '再生');
@@ -372,6 +396,7 @@ class Replay {
     const dp = this.drops.geometry.attributes.position.array, dc = this.drops.geometry.attributes.color.array;
     let ns = 0, nd = 0, nDots = 0;
     this.labelItems = [];
+    this.posById = new Map();
     const intruders = [];
 
     for (const p of people) {
@@ -405,6 +430,7 @@ class Replay {
       pos.toArray(dp, nd * 3); color.toArray(dc, nd * 4); dc[nd * 4 + 3] = alarm ? 0.9 : 0.28; nd++;
       tmp.set(pos.x, 0, pos.z).toArray(dp, nd * 3); color.toArray(dc, nd * 4); dc[nd * 4 + 3] = alarm ? 0.9 : 0.28; nd++;
       this.labelItems.push({ text: `ID ${p.id}`, p: pos, color: alarm ? ALARM : this.meta.colors[p.id] });
+      this.posById.set(p.id, { pos: pos.clone(), kf: p.kf });
       if (alarm) intruders.push(p.id);
     }
     this.dots.count = nDots;
@@ -474,6 +500,26 @@ class Replay {
     for (const c of this.camLabels) put(c.p, c.name, '#7f8a99', 7, -6);
     if (this.showZone && this.zoneLabel) put(this.zoneLabel, 'デモエリア Z 0–1.2 m', ALARM, 4, -6);
     for (const it of this.labelItems) put(it.p, it.text, it.color, 8, -8);
+
+    // around a crossing: dashed line between the two people + live horizontal distance
+    for (const ev of this.meta.events || []) {
+      if (Math.abs(this.t - ev.t) > 2.0) continue;
+      const A = this.posById.get(ev.ids[0]), B = this.posById.get(ev.ids[1]);
+      if (!A || !B) continue;
+      const pa = A.pos.clone().project(this.camera), pb = B.pos.clone().project(this.camera);
+      if (pa.z > 1 || pb.z > 1) continue;
+      const ax = (pa.x * 0.5 + 0.5) * W, ay = (-pa.y * 0.5 + 0.5) * H;
+      const bx = (pb.x * 0.5 + 0.5) * W, by = (-pb.y * 0.5 + 0.5) * H;
+      ctx.save();
+      ctx.setLineDash([4 * s, 3 * s]);
+      ctx.strokeStyle = '#e8e6df';
+      ctx.lineWidth = s;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.restore();
+      const d = Math.hypot(A.kf[0] - B.kf[0], A.kf[1] - B.kf[1]) / 1000;
+      ctx.fillStyle = '#e8e6df';
+      ctx.fillText(`${d.toFixed(2)} m`, (ax + bx) / 2 + 8 * s, (ay + by) / 2 + 14 * s);
+    }
   }
 }
 

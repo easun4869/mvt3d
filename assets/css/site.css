@@ -157,7 +157,7 @@ img, svg { max-width: 100%; height: auto; display: block; }
 }
 .keyfigs > div { padding: 12px 12px 0 0; }
 .keyfigs > div + div { padding-left: 14px; border-left: 1px solid var(--rule); }
-.keyfigs dt { font-size: 12px; color: var(--sub); line-height: 1.5; }
+.keyfigs dt { font-size: 12px; color: var(--sub); line-height: 1.5; min-height: 3em; }   /* 2 行分を確保して数字の高さを揃える */
 .keyfigs dd {
   margin: 4px 0 0;
   font-family: var(--mono);
@@ -244,6 +244,28 @@ img, svg { max-width: 100%; height: auto; display: block; }
 }
 .viewer-time { font-variant-numeric: tabular-nums; min-width: 9.5em; text-align: right; }
 .viewer-toggles { display: flex; gap: 6px; }
+.viewer-events {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 0 12px 12px;
+  background: #1a1d21;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #8b9099;
+}
+.viewer-events .ve-label { font-family: var(--sans); margin-right: 4px; }
+.viewer-events button {
+  font: inherit;
+  color: #c9ccd1;
+  background: transparent;
+  border: 1px dashed #5a606a;
+  padding: 2px 8px;
+  cursor: pointer;
+  min-height: 28px;
+}
+.viewer-events button:hover { border-style: solid; border-color: #c9ccd1; color: #fff; }
 .viewer figcaption { margin-top: 10px; }
 
 /* ── figures & captions ─────────────────────────────────── */
@@ -345,6 +367,38 @@ figcaption .fig-no { font-family: var(--mono); color: var(--ink); margin-right: 
 }
 .benefits h3 { font-size: 19px; margin-bottom: 6px; }
 .benefits p { color: var(--sub); max-width: 40em; }
+
+/* 03 robustness */
+.robust {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 36px;
+}
+.robust article { border-top: 2px solid var(--ink); padding-top: 14px; display: flex; flex-direction: column; }
+.robust-no { font-family: var(--mono); font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+.robust h3 { font-size: 20px; margin-bottom: 10px; }
+.robust-problem { font-size: 14.5px; color: var(--sub); padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.robust ul { list-style: none; padding: 0; margin: 12px 0 16px; font-size: 15px; line-height: 1.8; }
+.robust li { position: relative; padding-left: 1.2em; }
+.robust li + li { margin-top: 8px; }
+.robust li::before { content: "—"; position: absolute; left: 0; color: var(--accent); }
+.robust-result { margin: auto 0 0; padding: 12px 14px; background: var(--paper); border: 1px solid var(--rule); font-size: 13.5px; line-height: 1.7; }
+.robust-result dt { color: var(--sub); font-size: 12.5px; }
+.robust-result dd { margin: 2px 0 8px; }
+.robust-result dd:last-child { margin-bottom: 0; }
+.robust-result .num { color: var(--accent); font-size: 15px; }
+.robust-case {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 40px;
+  align-items: start;
+  margin-top: 56px;
+  padding-top: 40px;
+  border-top: 1px solid var(--rule);
+}
+.robust-case h3 { font-size: 18px; margin-bottom: 12px; }
+.robust-case p { font-size: 15px; }
+.robust-case .fig-frame { background: var(--paper); }
 
 /* 03 pipeline flow */
 .flow {
@@ -639,6 +693,8 @@ table.wide { min-width: 720px; }
   .sec-head { position: static; }
   .feature { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .robust { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .robust-case { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 0; }
   .steps li:nth-child(3) { border-left: 0; padding-left: 0; }
 }

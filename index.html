@@ -25,6 +25,7 @@
     <nav class="site-nav" aria-label="ページ内">
       <ul>
         <li><a href="#benefits">特長</a></li>
+        <li><a href="#robust">ID の維持</a></li>
         <li><a href="#features">機能</a></li>
         <li><a href="#scenes">活用シーン</a></li>
         <li><a href="#roadmap">今後の展開</a></li>
@@ -45,15 +46,15 @@
     <div class="hero-text">
       <p class="hero-kicker">多視点カメラ 3D 人物追跡システム</p>
       <h1>MVT-3D</h1>
-      <p class="hero-lead">部屋の壁際に設置したカメラ 6 台の映像から、室内にいる人全員の 3 次元位置・骨格・ID をリアルタイムに求めます。タグやマーカーを身に着ける必要はありません。</p>
+      <p class="hero-lead">部屋の壁際に設置したカメラ 6 台の映像から、室内にいる人全員の 3 次元位置・骨格・ID をリアルタイムに求めます。人がすれ違っても、物陰に隠れても、似た服装でも、一人ひとりの ID を保ちます。タグやマーカーは不要です。</p>
       <dl class="keyfigs">
         <div><dt>使用カメラ</dt><dd>6<small>台</small></dd></div>
         <div><dt>処理遅延（平均）</dt><dd>0.35<small>秒</small><sup>※1</sup></dd></div>
-        <div><dt>同時追跡の検証</dt><dd>17<small>名在室</small><sup>※2</sup></dd></div>
+        <div><dt>すれ違い時の ID 維持</dt><dd>9/9<small>回</small><sup>※2</sup></dd></div>
       </dl>
       <ol class="notes">
         <li>※1　5 名・6 台（1920×1080）の検証録画、推論入力 960 px 設定での平均値です（95 パーセンタイル 0.46 秒）。</li>
-        <li>※2　2026 年 11 月の検証録画（着席 17 名）。人が密集するほど ID の入れ替わりは増えるため、人数に合わせた調整が必要です。</li>
+        <li>※2　図0 の 40 秒間（最大 14 名在室）で、2 人が 0.8 m 以内まですれ違った 9 回すべてについて、前後の映像を目視で確認しました。人が密集するほど入れ替わりは起きやすくなるため、人数に合わせた調整が必要です。</li>
       </ol>
     </div>
 
@@ -75,7 +76,8 @@
           <button type="button" data-act="zone" aria-pressed="false">危険エリア</button>
         </div>
       </div>
-      <figcaption><span class="fig-no">図0</span>2026 年 11 月の検証録画（40 秒間、最大 13 名が同時に在室）から再構成した実際の出力です。カメラ映像は含みません。点の色が ID を、床までの縦線がその人の位置を表します。</figcaption>
+      <div class="viewer-events" hidden><span class="ve-label">すれ違いの場面</span></div>
+      <figcaption><span class="fig-no">図0</span>2026 年 11 月 4 日 17:55 の検証録画（40 秒間、最大 14 名が同時に在室）から再構成した実際の出力です。カメラ映像は含みません。点の色が ID を、床までの縦線がその人の位置を表します。</figcaption>
     </figure>
   </div>
 </section>
@@ -91,8 +93,8 @@
           <p>UWB タグやビーコンは、配布・充電・着け忘れの管理が負担になります。来訪者や短期の作業者には使いにくい方法です。</p>
         </li>
         <li>
-          <h3>カメラ 1 台では、物陰に入った人を見失う</h3>
-          <p>机や棚、ほかの人の陰に入ると検出が途切れます。人がすれ違ったあとに、ID が入れ替わることもあります。</p>
+          <h3>すれ違いや物陰で、だれがだれか分からなくなる</h3>
+          <p>カメラ 1 台では、机や棚、ほかの人の陰に入ると検出が途切れます。人がすれ違ったあと、特に制服など服装が似ていると、ID が入れ替わります。</p>
         </li>
         <li>
           <h3>危険なエリアへの立ち入りを、人の目で見張っている</h3>
@@ -114,16 +116,16 @@
     <div class="sec-body">
       <ol class="benefits">
         <li><div>
-          <h3>何も身に着けずに、普段どおりの服装で</h3>
-          <p>作業着でも私服でも、そのまま追跡できます。タグの配布や充電は不要です。</p>
+          <h3>すれ違い・物陰・似た服装でも、ID が変わらない</h3>
+          <p>6 方向からの位置情報、カメラごとの追跡番号の一貫性、外観、顔照合を組み合わせて「だれがだれか」を判断します。一時的に見えなくなっても、30 秒以内なら同じ ID で復帰します。<a href="#robust">詳しくは 03 へ</a></p>
         </div></li>
         <li><div>
           <h3>6 方向から見るので、物陰に強い</h3>
-          <p>2 台以上のカメラに映っていれば 3D 位置を計算できます。1 台が遮られても追跡は続きます。</p>
+          <p>2 台以上のカメラに映っていれば 3D 位置を計算できます。何台かが遮られても追跡は続きます。</p>
         </div></li>
         <li><div>
-          <h3>ID が途切れにくい</h3>
-          <p>一時的に見えなくなっても、30 秒以内なら同じ ID で復帰します。すれ違いで ID が入れ替わった場合は、外観特徴と顔照合で自動的に元に戻します。</p>
+          <h3>何も身に着けずに、普段どおりの服装で</h3>
+          <p>作業着でも私服でも、そのまま追跡できます。タグの配布や充電は不要です。</p>
         </div></li>
         <li><div>
           <h3>PC 1 台で完結し、映像を外に出さない</h3>
@@ -138,10 +140,79 @@
   </div>
 </section>
 
+<!-- ───────── 03 robust ───────── -->
+<section class="section wide alt" id="robust">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">03</span><h2>すれ違い・物陰・似た服装でも、<wbr>ID を保つ</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">人が動き回る場所で難しいのは、人を見つけることよりも「だれがだれか」を保ち続けることです。ID の取り違えが起きやすい 3 つの場面に、MVT-3D はそれぞれ別の仕組みで対処しています。各仕組みの詳細は<a href="tech.html#tracking">技術詳細 T4・T5</a> にあります。</p>
+      <div class="robust">
+        <article>
+          <p class="robust-no">場面 1</p>
+          <h3>すれ違い・交差</h3>
+          <p class="robust-problem">2 人が画面上で重なると、1 台のカメラでは誰が誰か分からなくなり、重なりが解けたあとに ID が入れ替わります。</p>
+          <ul>
+            <li>6 台のうち、2 人が重ならずに映るカメラがあります。3D 空間では 2 人は離れているため、位置で見分けられます。</li>
+            <li>各カメラ内の追跡番号を ID ごとに記憶し、番号が矛盾する割り当て（他人への ID の乗り移り）を拒否します。</li>
+            <li>速度も含めて次の位置を予測し、進む向きに合わない割り当てを避けます。</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>他人への ID の乗り移り</dt>
+            <dd><span class="num">12.8 → 3.3</span> 回/分（5 名）<br><span class="num">160 → 32</span> 回/分（10 名以上）</dd>
+          </dl>
+        </article>
+        <article>
+          <p class="robust-no">場面 2</p>
+          <h3>物陰・人の陰（遮蔽）</h3>
+          <p class="robust-problem">机や棚、ほかの人の陰に入ると、そのカメラでは検出が途切れます。1 台だけで追跡していると、ここで ID が切れます。</p>
+          <ul>
+            <li>6 台のうち 2 台に映っていれば 3D 位置を計算できます。</li>
+            <li>半分隠れて検出の信頼度が下がった人も、既存の番号を続けるためには使います。</li>
+            <li>完全に見えなくなっても位置を予測して待ち、30 秒以内に近くで再び見つかれば同じ ID に戻します。</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>復帰の仕組みを外した場合</dt>
+            <dd>実際は 5 名なのに ID が <span class="num">20.3</span> 個に増加（仕組みありでは <span class="num">5.0</span> 個）</dd>
+          </dl>
+        </article>
+        <article>
+          <p class="robust-no">場面 3</p>
+          <h3>似た服装</h3>
+          <p class="robust-problem">外観（主に服装）で人を見分ける方式では、制服や同じ色の服の人を区別できません。同じ部屋・同じ照明では、だれの外観も似た値になります。</p>
+          <ul>
+            <li>外観特徴から全員の平均を差し引いて比べ、部屋や照明に共通する成分を取り除きます。</li>
+            <li>外観だけで決めず、位置・速度・各カメラの追跡番号の一貫性と合わせて判断します。</li>
+            <li>それでも判断できない「似た服装の 2 人のすれ違い」は、顔照合で確かめ、入れ替わっていれば元に戻します（<a href="#f03">機能 03</a>）。</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>別人どうしの外観の類似度（中央値）</dt>
+            <dd><span class="num">0.69 → −0.27</span>（共通成分を除いた後）</dd>
+            <dt>顔照合の類似度</dt>
+            <dd>同一人物の下位 5 %：<span class="num">0.48〜0.52</span><br>別人の上位 5 %：<span class="num">0.26〜0.33</span></dd>
+          </dl>
+        </article>
+      </div>
+
+      <div class="robust-case">
+        <figure>
+          <div class="fig-frame"><img src="img/crossing.svg" alt="2 人のすれ違いの実データ。上は俯瞰した 2 人の軌跡、下は各カメラにその人が映っていた区間と 3D 追跡が続いていた区間。" width="600" height="510" loading="lazy"></div>
+          <figcaption><span class="fig-no">図1</span>実データでのすれ違い（2026 年 11 月 4 日 17:55 の検証録画、開始から 108.7 秒）。上：2 人の軌跡（前後 3 秒、点は 0.5 秒ごと、白抜きの丸が始点）。下：各カメラにその人が映っていた区間（色）と、3D 追跡で観測できていた区間（黒）。</figcaption>
+        </figure>
+        <div>
+          <h3>実データで見る：すれ違いの前後</h3>
+          <p>黒っぽい上着を着た 2 人（ID 4 と ID 12）が、0.39 m まで近づいてすれ違った場面です。ID 12 は、すれ違う直前の約 1 秒間、6 台のどのカメラからも見えなくなっています（図1 下段、ID 12 の黒い帯の切れ目）。この間は位置を予測して待ち、再び映ったときに同じ ID 12 に戻っています。</p>
+          <p>図0 の 40 秒間には、このような 0.8 m 以内のすれ違いが 9 回あります。前後 2 秒の映像を目視で確認したところ、9 回とも ID は入れ替わっていませんでした。うち 2 回は、2 人とも黒っぽい服装でした。</p>
+          <p>図0 の下にある「すれ違いの場面」のボタンを押すと、それぞれの場面を 3D で再生できます。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ───────── 03 overview ───────── -->
 <section class="section alt" id="overview">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">03</span><h2>システム概要</h2></header>
+    <header class="sec-head"><span class="sec-no">04</span><h2>システム概要</h2></header>
     <div class="sec-body">
       <p class="sec-lead">MVT-3D は、2D の姿勢推定、カメラごとの追跡、多視点の幾何計算、3D 追跡を 1 本の処理の流れにつないだシステムです。各段階は独立したプロセスとして動き、2D 検出より後の計算は 1 フレームあたり約 7 ms で済みます。</p>
 
@@ -154,13 +225,13 @@
           <li><span class="step-no">05</span><h3>3D 追跡</h3><p>空間全体で一人に 1 つの ID（グローバル ID）を割り当て、維持します。</p><span class="out">→ ID 付き 3D 軌跡</span></li>
           <li><span class="step-no">06</span><h3>出力</h3><p>可視化・危険エリア判定・録画・外部送信を行います。</p><span class="out">→ UDP / CSV / ROS 2</span></li>
         </ol>
-        <figcaption><span class="fig-no">図1</span>処理の流れ。各段階の処理時間とアルゴリズムは<a href="tech.html#pipeline">技術詳細</a>にまとめています。</figcaption>
+        <figcaption><span class="fig-no">図2</span>処理の流れ。各段階の処理時間とアルゴリズムは<a href="tech.html#pipeline">技術詳細</a>にまとめています。</figcaption>
       </figure>
 
       <div class="overview-grid">
         <figure>
           <div class="fig-frame"><img src="img/camera-layout.svg" alt="検証環境のカメラ配置。約 9.3 m 四方の室内の壁際に、6 台のカメラが中央を向いて設置されている。" width="600" height="600" loading="lazy"></div>
-          <figcaption><span class="fig-no">図2</span>検証環境のカメラ配置（俯瞰図）。灰色は事前に計測した室内の点群で、濃い部分は机や棚です。扇形は各カメラの向きと水平画角を示します。</figcaption>
+          <figcaption><span class="fig-no">図3</span>検証環境のカメラ配置（俯瞰図）。灰色は事前に計測した室内の点群で、濃い部分は机や棚です。扇形は各カメラの向きと水平画角を示します。</figcaption>
         </figure>
         <div>
           <h3>カメラの置き方</h3>
@@ -177,7 +248,7 @@
 <!-- ───────── 04 features ───────── -->
 <section class="section wide" id="features">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">04</span><h2>機能一覧</h2></header>
+    <header class="sec-head"><span class="sec-no">05</span><h2>機能一覧</h2></header>
     <div class="sec-body">
 
       <!-- 01 -->
@@ -195,7 +266,7 @@
         </div>
         <figure class="feature-fig">
           <div class="fig-frame"><img src="img/trajectories.svg" alt="40 秒間の追跡軌跡。通路を歩いた人は長い線、座っている人は短い点の集まりとして描かれている。" width="600" height="600" loading="lazy"></div>
-          <figcaption><span class="fig-no">図3</span>図0 と同じ 40 秒間の追跡軌跡（実データ、14 ID）。座っている人は小さな点の集まりに、歩いた人は線になります。</figcaption>
+          <figcaption><span class="fig-no">図4</span>図0 と同じ 40 秒間の追跡軌跡（実データ、16 ID）。座っている人は小さな点の集まりに、歩いた人は線になります。</figcaption>
         </figure>
       </article>
 
@@ -214,7 +285,7 @@
         </div>
         <figure class="feature-fig">
           <div class="fig-frame"><img src="img/gait-strip.svg" alt="歩いている 1 名の 3D 骨格を 0.4 秒ごとに 7 つ並べた図。左から右へ歩いている。" width="600" height="360" loading="lazy"></div>
-          <figcaption><span class="fig-no">図4</span>歩行中の 1 名の 3D 骨格を 0.4 秒ごとに並べたもの（実データ）。横方向の間隔は実際の移動距離で、2.4 秒間に約 2.6 m 進んでいます。</figcaption>
+          <figcaption><span class="fig-no">図5</span>歩行中の 1 名の 3D 骨格を 0.4 秒ごとに並べたもの（実データ）。横方向の間隔は実際の移動距離で、2.4 秒間に約 2.7 m 進んでいます。</figcaption>
         </figure>
       </article>
 
@@ -256,7 +327,7 @@
               <text x="540" y="204" class="t-jp t-sm" text-anchor="end">時間 →</text>
             </svg>
           </div>
-          <figcaption><span class="fig-no">図5</span>すれ違いの直後、見た目の似た 2 人の ID が入れ替わる（赤）。接近中の照合で不一致を見つけ、ID を入れ替えて元に戻す。</figcaption>
+          <figcaption><span class="fig-no">図6</span>すれ違いの直後、見た目の似た 2 人の ID が入れ替わる（赤）。接近中の照合で不一致を見つけ、ID を入れ替えて元に戻す。</figcaption>
         </figure>
       </article>
 
@@ -305,7 +376,7 @@
               <text x="456" y="202" class="t-jp t-sm">頭の高さ 1.7 m</text>
             </svg>
           </div>
-          <figcaption><span class="fig-no">図6</span>判定の考え方（側面図）。低いエリアは範囲に足を踏み入れた時点で、高いエリアはその高さまで上がった（脚立や架台に乗った）ときに警報になります。</figcaption>
+          <figcaption><span class="fig-no">図7</span>判定の考え方（側面図）。低いエリアは範囲に足を踏み入れた時点で、高いエリアはその高さまで上がった（脚立や架台に乗った）ときに警報になります。</figcaption>
         </figure>
       </article>
 
@@ -359,7 +430,7 @@
               </g>
             </svg>
           </div>
-          <figcaption><span class="fig-no">図7</span>カメラごとにばらつく取得時刻を、共通の時刻に揃える。どのカメラのファイルも、フレーム数が同じになります。</figcaption>
+          <figcaption><span class="fig-no">図8</span>カメラごとにばらつく取得時刻を、共通の時刻に揃える。どのカメラのファイルも、フレーム数が同じになります。</figcaption>
         </figure>
       </article>
 
@@ -394,7 +465,7 @@
       <span class="k">"missed"</span>: 0, <span class="k">"age"</span>: 5210 }
   ]
 }</pre>
-          <figcaption><span class="fig-no">図8</span>送信データの例。x・y・z は部屋の座標系での位置（mm）、vx・vy・vz は速度（mm/s）です。全項目は<a href="tech.html#output">技術詳細</a>を参照してください。</figcaption>
+          <figcaption><span class="fig-no">図9</span>送信データの例。x・y・z は部屋の座標系での位置（mm）、vx・vy・vz は速度（mm/s）です。全項目は<a href="tech.html#output">技術詳細</a>を参照してください。</figcaption>
         </figure>
       </article>
 
@@ -450,7 +521,7 @@
               <path d="M412 216H530M412 228H506M412 240H522M412 252H498M412 264H516" class="ln-rule"/>
             </svg>
           </div>
-          <figcaption><span class="fig-no">図9</span>ランチャーの画面構成（模式図）。左の一覧で設定ページを選び、右のパネルで実行・録画・警報の状態を確認します。</figcaption>
+          <figcaption><span class="fig-no">図10</span>ランチャーの画面構成（模式図）。左の一覧で設定ページを選び、右のパネルで実行・録画・警報の状態を確認します。</figcaption>
         </figure>
       </article>
 
@@ -495,7 +566,7 @@
               <text x="240" y="172" class="t-sm" text-anchor="middle">RMS 1.05 px</text>
             </svg>
           </div>
-          <figcaption><span class="fig-no">図10</span>検証環境での校正の構成。隣り合うカメラのペア（実線、数値はペアごとの再投影誤差）を 1 周つなぎ、C1–C6 間のずれで精度を確認します。C3 を基準とし、全カメラの位置から床面と座標軸を決めます。</figcaption>
+          <figcaption><span class="fig-no">図11</span>検証環境での校正の構成。隣り合うカメラのペア（実線、数値はペアごとの再投影誤差）を 1 周つなぎ、C1–C6 間のずれで精度を確認します。C3 を基準とし、全カメラの位置から床面と座標軸を決めます。</figcaption>
         </figure>
       </article>
 
@@ -506,7 +577,7 @@
 <!-- ───────── 05 performance ───────── -->
 <section class="section alt" id="performance">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">05</span><h2>性能<wbr>（実測値）</h2></header>
+    <header class="sec-head"><span class="sec-no">06</span><h2>性能<wbr>（実測値）</h2></header>
     <div class="sec-body">
       <p class="sec-lead">数値はすべて検証環境での実測です。測定条件を併記しています。</p>
       <div class="table-scroll">
@@ -532,7 +603,7 @@
 <!-- ───────── 06 scenes ───────── -->
 <section class="section" id="scenes">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">06</span><h2>活用シーン</h2></header>
+    <header class="sec-head"><span class="sec-no">07</span><h2>活用シーン</h2></header>
     <div class="sec-body">
       <p class="sec-lead">「同等の環境で検証済み」は、検証録画と近い条件で動作を確認しているものです。「想定用途」は、現在の機能で実現できると考えている使い方です。</p>
       <ul class="scenes">
@@ -574,7 +645,7 @@
 <!-- ───────── 07 roadmap ───────── -->
 <section class="section" id="roadmap">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">07</span><h2>今後の展開</h2></header>
+    <header class="sec-head"><span class="sec-no">08</span><h2>今後の展開</h2></header>
     <div class="sec-body">
       <p class="sec-lead">3D 骨格と ID 付きの位置データを土台に、次のような機能と用途への展開を考えています。</p>
       <div class="table-scroll">
@@ -602,7 +673,7 @@
 <!-- ───────── 08 specs ───────── -->
 <section class="section alt" id="specs">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">08</span><h2>動作環境</h2></header>
+    <header class="sec-head"><span class="sec-no">09</span><h2>動作環境</h2></header>
     <div class="sec-body">
       <p class="sec-lead">検証に使用した構成です。カメラの台数や空間の広さによって必要な性能は変わります。</p>
       <div class="table-scroll">
@@ -628,7 +699,7 @@
 <!-- ───────── 09 flow ───────── -->
 <section class="section" id="flow">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">09</span><h2>導入の流れ</h2></header>
+    <header class="sec-head"><span class="sec-no">10</span><h2>導入の流れ</h2></header>
     <div class="sec-body">
       <ol class="steps">
         <li>
@@ -655,7 +726,7 @@
 <!-- ───────── 10 faq ───────── -->
 <section class="section" id="faq">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">10</span><h2>よくある<wbr>質問</h2></header>
+    <header class="sec-head"><span class="sec-no">11</span><h2>よくある<wbr>質問</h2></header>
     <div class="sec-body">
       <div class="faq">
         <details>
@@ -690,7 +761,7 @@
 <!-- ───────── 11 contact ───────── -->
 <section class="section alt" id="contact">
   <div class="wrap">
-    <header class="sec-head"><span class="sec-no">11</span><h2>お問い合わせ</h2></header>
+    <header class="sec-head"><span class="sec-no">12</span><h2>お問い合わせ</h2></header>
     <div class="sec-body">
       <p>デモのご依頼、導入のご相談、技術的なご質問は、メールでお送りください。</p>
       <!-- TODO: 実際の連絡先に差し替える -->
