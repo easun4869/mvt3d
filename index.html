@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVT-3D｜多視点カメラ 3D 人物追跡システム</title>
+<meta name="description" content="MVT-3D は、6 台のカメラ映像から室内にいる人全員の 3 次元位置・骨格・ID をリアルタイムに求める人物追跡システムです。タグやマーカーの装着は不要です。">
+<meta property="og:title" content="MVT-3D｜多視点カメラ 3D 人物追跡システム">
+<meta property="og:description" content="6 台のカメラ映像から、室内にいる人全員の 3 次元位置・骨格・ID をリアルタイムに求めます。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://easun4869.github.io/mvt3d/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+<script type="module" src="assets/js/replay.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="brand-name">MVT-3D</span><span class="brand-sub">多視点カメラ 3D 人物追跡システム</span></a>
+    <nav class="site-nav" aria-label="ページ内">
+      <ul>
+        <li><a href="#benefits">特長</a></li>
+        <li><a href="#features">機能</a></li>
+        <li><a href="#scenes">活用シーン</a></li>
+        <li><a href="#roadmap">今後の展開</a></li>
+        <li><a href="#specs">仕様</a></li>
+        <li><a href="#flow">導入の流れ</a></li>
+        <li><a href="tech.html">技術詳細</a></li>
+        <li><a class="nav-contact" href="#contact">お問い合わせ</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ───────── hero ───────── -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <p class="hero-kicker">多視点カメラ 3D 人物追跡システム</p>
+      <h1>MVT-3D</h1>
+      <p class="hero-lead">部屋の壁際に設置したカメラ 6 台の映像から、室内にいる人全員の 3 次元位置・骨格・ID をリアルタイムに求めます。タグやマーカーを身に着ける必要はありません。</p>
+      <dl class="keyfigs">
+        <div><dt>使用カメラ</dt><dd>6<small>台</small></dd></div>
+        <div><dt>処理遅延（平均）</dt><dd>0.35<small>秒</small><sup>※1</sup></dd></div>
+        <div><dt>同時追跡の検証</dt><dd>17<small>名在室</small><sup>※2</sup></dd></div>
+      </dl>
+      <ol class="notes">
+        <li>※1　5 名・6 台（1920×1080）の検証録画、推論入力 960 px 設定での平均値です（95 パーセンタイル 0.46 秒）。</li>
+        <li>※2　2026 年 11 月の検証録画（着席 17 名）。人が密集するほど ID の入れ替わりは増えるため、人数に合わせた調整が必要です。</li>
+      </ol>
+    </div>
+
+    <figure class="viewer" data-src="data/replay.json">
+      <div class="viewer-stage">
+        <canvas class="viewer-gl" aria-label="検証データの 3D 再生"></canvas>
+        <canvas class="viewer-labels" aria-hidden="true"></canvas>
+        <div class="viewer-alert" role="status" hidden></div>
+        <span class="viewer-hint" hidden>ドラッグで回転</span>
+        <img class="viewer-fallback" src="img/trajectories.svg" alt="検証データの追跡軌跡（俯瞰図）">
+      </div>
+      <div class="viewer-bar" hidden>
+        <button type="button" data-act="play">停止</button>
+        <input class="viewer-seek" type="range" min="0" max="599" value="0" step="1" aria-label="再生位置">
+        <span class="viewer-time">00.0 / 40.0 s</span>
+        <div class="viewer-toggles">
+          <button type="button" data-act="view" aria-pressed="false">俯瞰</button>
+          <button type="button" data-act="skel" aria-pressed="true">骨格</button>
+          <button type="button" data-act="zone" aria-pressed="false">危険エリア</button>
+        </div>
+      </div>
+      <figcaption><span class="fig-no">図0</span>2026 年 11 月の検証録画（40 秒間、最大 13 名が同時に在室）から再構成した実際の出力です。カメラ映像は含みません。点の色が ID を、床までの縦線がその人の位置を表します。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ───────── 01 issues ───────── -->
+<section class="section" id="issues">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">01</span><h2>こんな課題は<wbr>ありませんか</h2></header>
+    <div class="sec-body">
+      <ol class="issues">
+        <li>
+          <h3>人の位置を知るために、タグや端末を身に着けてもらっている</h3>
+          <p>UWB タグやビーコンは、配布・充電・着け忘れの管理が負担になります。来訪者や短期の作業者には使いにくい方法です。</p>
+        </li>
+        <li>
+          <h3>カメラ 1 台では、物陰に入った人を見失う</h3>
+          <p>机や棚、ほかの人の陰に入ると検出が途切れます。人がすれ違ったあとに、ID が入れ替わることもあります。</p>
+        </li>
+        <li>
+          <h3>危険なエリアへの立ち入りを、人の目で見張っている</h3>
+          <p>監視員の配置やモニターの常時監視にはコストがかかり、見落としも避けられません。</p>
+        </li>
+        <li>
+          <h3>動線のデータを取りたいが、映像を社外に出せない</h3>
+          <p>クラウドで解析する製品は、映像を外部に送れない現場では導入が難しくなります。</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 02 benefits ───────── -->
+<section class="section" id="benefits">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">02</span><h2>導入メリット</h2></header>
+    <div class="sec-body">
+      <ol class="benefits">
+        <li><div>
+          <h3>何も身に着けずに、普段どおりの服装で</h3>
+          <p>作業着でも私服でも、そのまま追跡できます。タグの配布や充電は不要です。</p>
+        </div></li>
+        <li><div>
+          <h3>6 方向から見るので、物陰に強い</h3>
+          <p>2 台以上のカメラに映っていれば 3D 位置を計算できます。1 台が遮られても追跡は続きます。</p>
+        </div></li>
+        <li><div>
+          <h3>ID が途切れにくい</h3>
+          <p>一時的に見えなくなっても、30 秒以内なら同じ ID で復帰します。すれ違いで ID が入れ替わった場合は、外観特徴と顔照合で自動的に元に戻します。</p>
+        </div></li>
+        <li><div>
+          <h3>PC 1 台で完結し、映像を外に出さない</h3>
+          <p>6 台分の処理を、GPU を搭載した PC 1 台で行います。映像の解析に外部のサーバーやクラウドは使いません。</p>
+        </div></li>
+        <li><div>
+          <h3>既存のシステムにつなげやすい</h3>
+          <p>ID と座標を、UDP（JSON 形式）・CSV・ROS 2 トピックで出力します。UDP の受信側に ROS は必要ありません。</p>
+        </div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 03 overview ───────── -->
+<section class="section alt" id="overview">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">03</span><h2>システム概要</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">MVT-3D は、2D の姿勢推定、カメラごとの追跡、多視点の幾何計算、3D 追跡を 1 本の処理の流れにつないだシステムです。各段階は独立したプロセスとして動き、2D 検出より後の計算は 1 フレームあたり約 7 ms で済みます。</p>
+
+      <figure>
+        <ol class="flow">
+          <li><span class="step-no">01</span><h3>撮影</h3><p>USB カメラ 6 台（1920×1080）の映像を取り込みます。</p><span class="out">→ 画像 6 枚</span></li>
+          <li><span class="step-no">02</span><h3>2D 骨格検出</h3><p>6 枚をまとめて 1 回で推論し、一人ひとりの 17 関節を求めます。</p><span class="out">→ 2D 関節</span></li>
+          <li><span class="step-no">03</span><h3>カメラ内追跡</h3><p>カメラごとに、画面内の人に番号を付けて追跡します。</p><span class="out">→ 画面内 ID</span></li>
+          <li><span class="step-no">04</span><h3>多視点対応付け</h3><p>位置と外観の条件で同じ人を対応付け、三角測量で 3D 位置を計算します。</p><span class="out">→ 3D 点（mm）</span></li>
+          <li><span class="step-no">05</span><h3>3D 追跡</h3><p>空間全体で一人に 1 つの ID（グローバル ID）を割り当て、維持します。</p><span class="out">→ ID 付き 3D 軌跡</span></li>
+          <li><span class="step-no">06</span><h3>出力</h3><p>可視化・危険エリア判定・録画・外部送信を行います。</p><span class="out">→ UDP / CSV / ROS 2</span></li>
+        </ol>
+        <figcaption><span class="fig-no">図1</span>処理の流れ。各段階の処理時間とアルゴリズムは<a href="tech.html#pipeline">技術詳細</a>にまとめています。</figcaption>
+      </figure>
+
+      <div class="overview-grid">
+        <figure>
+          <div class="fig-frame"><img src="img/camera-layout.svg" alt="検証環境のカメラ配置。約 9.3 m 四方の室内の壁際に、6 台のカメラが中央を向いて設置されている。" width="600" height="600" loading="lazy"></div>
+          <figcaption><span class="fig-no">図2</span>検証環境のカメラ配置（俯瞰図）。灰色は事前に計測した室内の点群で、濃い部分は机や棚です。扇形は各カメラの向きと水平画角を示します。</figcaption>
+        </figure>
+        <div>
+          <h3>カメラの置き方</h3>
+          <p>部屋のどこにいても 2 台以上のカメラに映るよう、壁際の高い位置（検証環境では床から 2.5〜2.7 m）に、互いに向かい合わせて設置します。</p>
+          <p>カメラ同士の位置関係は、印刷したチェッカーボードを使って求めます（<a href="#f08">機能 08</a>）。一度求めれば、カメラを動かさない限りやり直す必要はありません。</p>
+          <h3 style="margin-top:28px">座標の決め方</h3>
+          <p>出力する座標は、部屋に固定した 3 次元の座標系（単位 mm、床面が高さ 0）です。危険エリアの範囲指定や外部システムとの連携も、同じ座標系で行います。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 04 features ───────── -->
+<section class="section wide" id="features">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">04</span><h2>機能一覧</h2></header>
+    <div class="sec-body">
+
+      <!-- 01 -->
+      <article class="feature" id="f01">
+        <div class="feature-text">
+          <p class="feature-no">機能 01</p>
+          <h3>リアルタイム 3D 位置追跡</h3>
+          <p>空間内の一人ひとりに ID を付け、3 次元位置と速度を毎フレーム出力します。見えなくなった人は位置を予測しながら待ち、戻ってきたら同じ ID を引き継ぎます。誤検出による一瞬の「幽霊」は、一定時間続けて観測されるまで ID を確定しないことで抑えています。</p>
+          <dl class="specs">
+            <div><dt>出力</dt><dd>ID、位置 x・y・z（mm）、速度（mm/s）、観測状態</dd></div>
+            <div><dt>更新頻度</dt><dd>約 11 回/秒（※1 と同条件）</dd></div>
+            <div><dt>新しい ID の確定</dt><dd>1.5 秒続けて観測されたとき</dd></div>
+            <div><dt>一時的な消失</dt><dd>30 秒以内に近くで再び観測されれば同じ ID。5 分以内は外観特徴でも照合</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame"><img src="img/trajectories.svg" alt="40 秒間の追跡軌跡。通路を歩いた人は長い線、座っている人は短い点の集まりとして描かれている。" width="600" height="600" loading="lazy"></div>
+          <figcaption><span class="fig-no">図3</span>図0 と同じ 40 秒間の追跡軌跡（実データ、14 ID）。座っている人は小さな点の集まりに、歩いた人は線になります。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 02 -->
+      <article class="feature" id="f02">
+        <div class="feature-text">
+          <p class="feature-no">機能 02</p>
+          <h3>3D 骨格</h3>
+          <p>各カメラで検出した 17 関節を三角測量し、3D の骨格を復元します。骨の長さや関節の曲がる向きといった人体の制約をかけているため、膝が逆に曲がるような「ありえない姿勢」は表示されません。手足が一時的に隠れた場合は、直前の姿勢を胴体に合わせて保持します。</p>
+          <dl class="specs">
+            <div><dt>関節数</dt><dd>17 点（COCO 形式）</dd></div>
+            <div><dt>制約違反の表示</dt><dd>35 % → 0 %（改良前後の比較、1,800 フレーム・15 ID）</dd></div>
+            <div><dt>計算時間</dt><dd>約 9 ms/フレーム（3 名在室時）</dd></div>
+            <div><dt>追跡への影響</dt><dd>なし（骨格の計算は表示側で行います）</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame"><img src="img/gait-strip.svg" alt="歩いている 1 名の 3D 骨格を 0.4 秒ごとに 7 つ並べた図。左から右へ歩いている。" width="600" height="360" loading="lazy"></div>
+          <figcaption><span class="fig-no">図4</span>歩行中の 1 名の 3D 骨格を 0.4 秒ごとに並べたもの（実データ）。横方向の間隔は実際の移動距離で、2.4 秒間に約 2.6 m 進んでいます。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 03 -->
+      <article class="feature" id="f03">
+        <div class="feature-text">
+          <p class="feature-no">機能 03</p>
+          <h3>顔照合による ID の修正</h3>
+          <p>服装の似た 2 人がすれ違うと、見た目だけでは ID が入れ替わることがあります。MVT-3D は、ID が安定している間に顔の特徴を登録しておき、人が近づいたときや急に動いたときに照合して、入れ替わりを自動で元に戻します。</p>
+          <dl class="specs">
+            <div><dt>照合の間隔</dt><dd>通常 10 秒ごと。接近や速い動きがあれば 5 秒間、1 秒ごと</dd></div>
+            <div><dt>修正の種類</dt><dd>2 人の ID の入れ替え、空いている ID への付け替え、以前の ID への復元、別人としての分離</dd></div>
+            <div><dt>誤修正の防止</dt><dd>証拠が弱いときは保留し、1 秒後の再照合で 2 回一致したときだけ修正</dd></div>
+            <div><dt>顔データ</dt><dd>照合には数値化した特徴のみを使い、顔画像は保存しません（既定）。機能ごと無効にできます</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 250" role="img" aria-label="2 人がすれ違って ID が入れ替わり、接近中の顔照合で元に戻る様子">
+              <text x="40" y="16" class="t-jp t-sm">線の色＝実際の人物　ラベル＝割り当てられた ID</text>
+              <rect x="228" y="26" width="150" height="188" class="fill-accent"/>
+              <text x="234" y="42" class="t-jp t-sm t-accent">接近 → 照合を 1 秒ごとに</text>
+              <path d="M40 70 C170 70 230 120 300 120 C370 120 430 170 540 170" fill="none" stroke="#4f7fc4" stroke-width="2"/>
+              <path d="M40 170 C170 170 230 120 300 120 C370 120 430 70 540 70" fill="none" stroke="#d08a2c" stroke-width="2"/>
+              <text x="58" y="60" class="t-ink">ID 3</text>
+              <text x="58" y="192" class="t-ink">ID 5</text>
+              <text x="306" y="99" class="t-alarm">ID 3 ×</text>
+              <text x="306" y="152" class="t-alarm">ID 5 ×</text>
+              <path d="M352 52V206" class="ln-accent dash"/>
+              <text x="358" y="64" class="t-accent">SWAP</text>
+              <text x="470" y="62" class="t-ink">ID 5</text>
+              <text x="470" y="192" class="t-ink">ID 3</text>
+              <path d="M40 214H540" class="ln"/>
+              <path d="M70 209v10M520 209v10" class="ln"/>
+              <path d="M244 209v10M268 209v10M292 209v10M316 209v10M340 209v10M364 209v10" class="ln-accent"/>
+              <text x="70" y="236" class="t-jp t-sm" text-anchor="middle">通常照合</text>
+              <text x="520" y="236" class="t-jp t-sm" text-anchor="middle">通常照合</text>
+              <text x="304" y="236" class="t-jp t-sm t-accent" text-anchor="middle">接近中の照合（1 秒ごと）</text>
+              <text x="540" y="204" class="t-jp t-sm" text-anchor="end">時間 →</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">図5</span>すれ違いの直後、見た目の似た 2 人の ID が入れ替わる（赤）。接近中の照合で不一致を見つけ、ID を入れ替えて元に戻す。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 04 -->
+      <article class="feature" id="f04">
+        <div class="feature-text">
+          <p class="feature-no">機能 04</p>
+          <h3>危険エリア侵入アラーム</h3>
+          <p>床面上の範囲（X・Y）と、必要に応じて高さ（Z）を指定すると、人が入った時点で警告音と画面表示で知らせます。人を「床から頭までの縦の線分」として判定するので、機械の周りのような低いエリアにも、高所作業のような高い位置のエリアにも、同じ設定方法で対応できます。</p>
+          <dl class="specs">
+            <div><dt>警報の発生</dt><dd>0.2 秒続けて範囲内にいるとき</dd></div>
+            <div><dt>警報の解除</dt><dd>範囲外に出て 1 秒後</dd></div>
+            <div><dt>判定の対象</dt><dd>直近 1 秒以内に実際に観測された人（予測位置だけでは鳴らさない）</dd></div>
+            <div><dt>範囲の変更</dt><dd>運用中に変更でき、再起動は不要</dd></div>
+          </dl>
+          <p class="feature-link">図0 の「危険エリア」ボタンを押すと、検証データに仮のエリアを置いたときの判定結果を見られます。</p>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 252" role="img" aria-label="危険エリアの判定。人を床から頭までの線分とみなし、エリアと重なれば侵入とする">
+              <path d="M40 215V50M36 215h4M36 160h4M36 105h4M36 50h4" class="ln-sub"/>
+              <text x="30" y="219" text-anchor="end" class="t-sm">0</text>
+              <text x="30" y="164" text-anchor="end" class="t-sm">1</text>
+              <text x="30" y="109" text-anchor="end" class="t-sm">2</text>
+              <text x="30" y="54" text-anchor="end" class="t-sm">3 m</text>
+              <path d="M44 215H540" class="ln"/>
+              <path d="M56 215l-8 8M80 215l-8 8M104 215l-8 8M128 215l-8 8M152 215l-8 8M176 215l-8 8M200 215l-8 8M224 215l-8 8M248 215l-8 8M272 215l-8 8M296 215l-8 8M320 215l-8 8M344 215l-8 8M368 215l-8 8M392 215l-8 8M416 215l-8 8M440 215l-8 8M464 215l-8 8M488 215l-8 8M512 215l-8 8M536 215l-8 8" class="ln-rule"/>
+              <!-- area A: low -->
+              <rect x="70" y="160" width="150" height="55" class="fill-alarm ln-alarm"/>
+              <text x="70" y="242" class="t-jp t-sm t-alarm">エリア A　Z 0〜1.0 m（機械の周り）</text>
+              <path d="M190 215V124" stroke="#b3261e" stroke-opacity="0.22" stroke-width="7"/>
+              <path d="M190 215V160" stroke="#b3261e" stroke-width="4"/>
+              <circle cx="190" cy="124" r="8" class="ln fill-paper"/>
+              <path d="M190 132V172M190 172l-8 43M190 172l8 43M190 141l-12 24M190 141l12 24" class="ln"/>
+              <text x="232" y="186" class="t-jp t-alarm">判定：侵入</text>
+              <text x="232" y="202" class="t-jp t-sm">線分がエリアと重なる</text>
+              <!-- area B: high -->
+              <rect x="340" y="50" width="170" height="27.5" class="fill-alarm ln-alarm"/>
+              <text x="340" y="42" class="t-jp t-sm t-alarm">エリア B　Z 2.5〜3.0 m（高所）</text>
+              <path d="M425 215V124" stroke="#5c5f66" stroke-opacity="0.25" stroke-width="7"/>
+              <circle cx="425" cy="124" r="8" class="ln fill-paper"/>
+              <path d="M425 132V172M425 172l-8 43M425 172l8 43M425 141l-12 24M425 141l12 24" class="ln"/>
+              <path d="M446 116V80M441 116h10M441 80h10" class="ln-sub dash"/>
+              <text x="456" y="102" class="t-jp t-sm">届かない</text>
+              <text x="456" y="186" class="t-jp t-ink">判定：対象外</text>
+              <text x="456" y="202" class="t-jp t-sm">頭の高さ 1.7 m</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">図6</span>判定の考え方（側面図）。低いエリアは範囲に足を踏み入れた時点で、高いエリアはその高さまで上がった（脚立や架台に乗った）ときに警報になります。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 05 -->
+      <article class="feature" id="f05">
+        <div class="feature-text">
+          <p class="feature-no">機能 05</p>
+          <h3>6 台同期録画・予約録画</h3>
+          <p>追跡を止めずに 6 台分の映像を録画できます。どのカメラも「同じ番号のフレームは同じ時刻」になるように揃えて保存するので、録画した映像をそのまま解析や再処理に使えます。開始・終了時刻を指定した予約録画にも対応しています。</p>
+          <dl class="specs">
+            <div><dt>時刻の基準</dt><dd>カメラドライバが記録した取得時刻</dd></div>
+            <div><dt>揃え方</dt><dd>k 番目のフレーム＝開始時刻 + k ÷ フレームレート。欠けたフレームは直前の画像で補完</dd></div>
+            <div><dt>符号化</dt><dd>GPU のハードウェアエンコーダー（NVENC）</dd></div>
+            <div><dt>追跡への影響</dt><dd>録画中の処理速度の低下は約 4 %</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 236" role="img" aria-label="6 台のカメラの取得時刻を、共通の時刻のフレーム番号に揃える様子">
+              <text x="90" y="14" class="t-sm">出力フレーム k の時刻 ＝ T0 + k / fps</text>
+              <g class="ln-rule">
+                <path d="M90 36V196M170 36V196M250 36V196M330 36V196M410 36V196M490 36V196"/>
+              </g>
+              <g class="t-sm" text-anchor="middle">
+                <text x="90" y="31">k=0</text><text x="170" y="31">1</text><text x="250" y="31">2</text><text x="330" y="31">3</text><text x="410" y="31">4</text><text x="490" y="31">5</text>
+              </g>
+              <g class="t-ink"><text x="24" y="56">C1</text><text x="24" y="82">C2</text><text x="24" y="108">C3</text><text x="24" y="134">C4</text><text x="24" y="160">C5</text><text x="24" y="186">C6</text></g>
+              <!-- capture ticks (ink) and snaps to slots (accent) -->
+              <g class="ln">
+                <path d="M84 46v12M174 46v12M247 46v12M337 46v12M405 46v12M492 46v12"/>
+                <path d="M93 72v12M162 72v12M255 72v12M328 72v12M416 72v12M486 72v12"/>
+                <path d="M88 98v12M176 98v12M243 98v12M333 98v12M409 98v12M498 98v12"/>
+                <path d="M98 124v12M167 124v12M252 124v12M324 124v12M414 124v12M488 124v12"/>
+                <path d="M86 150v12M172 150v12M335 150v12M403 150v12M493 150v12"/>
+                <path d="M95 176v12M165 176v12M257 176v12M326 176v12M412 176v12M484 176v12"/>
+              </g>
+              <g class="fill-ink" style="fill:var(--accent)">
+                <circle cx="90" cy="52" r="2.6"/><circle cx="170" cy="52" r="2.6"/><circle cx="250" cy="52" r="2.6"/><circle cx="330" cy="52" r="2.6"/><circle cx="410" cy="52" r="2.6"/><circle cx="490" cy="52" r="2.6"/>
+                <circle cx="90" cy="78" r="2.6"/><circle cx="170" cy="78" r="2.6"/><circle cx="250" cy="78" r="2.6"/><circle cx="330" cy="78" r="2.6"/><circle cx="410" cy="78" r="2.6"/><circle cx="490" cy="78" r="2.6"/>
+                <circle cx="90" cy="104" r="2.6"/><circle cx="170" cy="104" r="2.6"/><circle cx="250" cy="104" r="2.6"/><circle cx="330" cy="104" r="2.6"/><circle cx="410" cy="104" r="2.6"/><circle cx="490" cy="104" r="2.6"/>
+                <circle cx="90" cy="130" r="2.6"/><circle cx="170" cy="130" r="2.6"/><circle cx="250" cy="130" r="2.6"/><circle cx="330" cy="130" r="2.6"/><circle cx="410" cy="130" r="2.6"/><circle cx="490" cy="130" r="2.6"/>
+                <circle cx="90" cy="156" r="2.6"/><circle cx="170" cy="156" r="2.6"/><circle cx="330" cy="156" r="2.6"/><circle cx="410" cy="156" r="2.6"/><circle cx="490" cy="156" r="2.6"/>
+                <circle cx="90" cy="182" r="2.6"/><circle cx="170" cy="182" r="2.6"/><circle cx="250" cy="182" r="2.6"/><circle cx="330" cy="182" r="2.6"/><circle cx="410" cy="182" r="2.6"/><circle cx="490" cy="182" r="2.6"/>
+              </g>
+              <circle cx="250" cy="156" r="3.6" class="fill-paper ln-alarm"/>
+              <path d="M174 156H244" class="ln-alarm dash"/>
+              <text x="260" y="171" class="t-jp t-sm t-alarm">欠落 → 直前のフレームで補完</text>
+              <g class="t-jp t-sm">
+                <path d="M90 212v10" class="ln"/><text x="98" y="221">カメラの取得時刻</text>
+                <circle cx="236" cy="217" r="2.6" style="fill:var(--accent)"/><text x="244" y="221">出力フレームへの割り当て</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">図7</span>カメラごとにばらつく取得時刻を、共通の時刻に揃える。どのカメラのファイルも、フレーム数が同じになります。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 06 -->
+      <article class="feature" id="f06">
+        <div class="feature-text">
+          <p class="feature-no">機能 06</p>
+          <h3>外部システムとの連携</h3>
+          <p>追跡結果を毎フレーム、UDP で JSON 形式のデータとして送ります。受信側に ROS は不要で、Python、C#（Unity）、C++ など、UDP を受け取れる環境であればどれでも使えます。複数の宛先への同時送信や、マルチキャストにも対応しています。</p>
+          <dl class="specs">
+            <div><dt>出力形式</dt><dd>UDP（JSON）、CSV ファイル、ROS 2 トピック</dd></div>
+            <div><dt>送る内容</dt><dd>ID、位置、速度、観測状態、追跡の継続時間、通し番号（欠落の検出用）</dd></div>
+            <div><dt>送る対象</dt><dd>直近 0.5 秒以内に実際に観測された人（変更可）</dd></div>
+            <div><dt>受信サンプル</dt><dd>Python 標準ライブラリだけで動く受信プログラムを同梱</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+<pre class="code"><span class="c">// 1 フレーム分の UDP データ（例）</span>
+{
+  <span class="k">"v"</span>: 1,
+  <span class="k">"type"</span>: "multicam_tracked_persons",
+  <span class="k">"seq"</span>: 18342,
+  <span class="k">"stamp"</span>: 1764573610.214,
+  <span class="k">"units"</span>: "mm",
+  <span class="k">"coord"</span>: "world",
+  <span class="k">"persons"</span>: [
+    { <span class="k">"gid"</span>: 3, <span class="k">"x"</span>: -4060, <span class="k">"y"</span>: 4975, <span class="k">"z"</span>: 1625,
+      <span class="k">"vx"</span>: -412, <span class="k">"vy"</span>: 38, <span class="k">"vz"</span>: 0,
+      <span class="k">"missed"</span>: 0, <span class="k">"age"</span>: 1234 },
+    { <span class="k">"gid"</span>: 7, <span class="k">"x"</span>: -1820, <span class="k">"y"</span>: 2210, <span class="k">"z"</span>: 1172,
+      <span class="k">"vx"</span>: 6, <span class="k">"vy"</span>: -3, <span class="k">"vz"</span>: 0,
+      <span class="k">"missed"</span>: 0, <span class="k">"age"</span>: 5210 }
+  ]
+}</pre>
+          <figcaption><span class="fig-no">図8</span>送信データの例。x・y・z は部屋の座標系での位置（mm）、vx・vy・vz は速度（mm/s）です。全項目は<a href="tech.html#output">技術詳細</a>を参照してください。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 07 -->
+      <article class="feature" id="f07">
+        <div class="feature-text">
+          <p class="feature-no">機能 07</p>
+          <h3>設定・起動用ランチャー</h3>
+          <p>カメラの割り当て、検出・追跡の設定、録画、危険エリアを 1 つの画面で設定して起動できます。初期値から変えた項目は色付きで表示されるので、どこを変えたかがすぐに分かります。設定一式はプリセットとして保存できます。</p>
+          <dl class="specs">
+            <div><dt>カメラの割り当て</dt><dd>USB の接続口から自動で判別</dd></div>
+            <div><dt>設定項目</dt><dd>約 150 項目（すべてに説明付き）</dd></div>
+            <div><dt>運用中の操作</dt><dd>録画の開始・停止・予約、危険エリアの変更、ログの絞り込み</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 290" role="img" aria-label="ランチャー画面の構成図。左に設定ページの一覧、中央に設定項目、右に実行パネル">
+              <rect x="10" y="10" width="540" height="270" class="ln fill-paper"/>
+              <path d="M10 34H550M132 34V280M400 34V280" class="ln"/>
+              <text x="22" y="27" class="t-jp t-sm t-ink">MVT-3D ランチャー</text>
+              <g class="t-jp t-sm">
+                <text x="22" y="58">カメラと入力</text>
+                <text x="22" y="84">検出</text><text x="116" y="84" text-anchor="end" class="t-accent">2</text>
+                <text x="22" y="110">多視点対応付け</text>
+                <rect x="11" y="122" width="121" height="24" class="fill-accent"/><path d="M11 122V146" stroke="var(--accent)" stroke-width="3"/>
+                <text x="22" y="138" class="t-ink">3D 追跡</text><text x="116" y="138" text-anchor="end" class="t-accent">2</text>
+                <text x="22" y="164">顔照合</text>
+                <text x="22" y="190">出力</text>
+                <text x="22" y="216">録画</text>
+                <text x="22" y="242">危険エリア</text>
+              </g>
+              <g class="t-jp t-sm">
+                <text x="146" y="58">追跡ゲート</text><rect x="300" y="46" width="86" height="18" class="ln-rule"/><text x="306" y="59" class="t-ink">1500 mm</text>
+                <rect x="133" y="70" width="267" height="26" class="fill-accent"/>
+                <text x="146" y="88" class="t-ink">新しい ID の確定</text><rect x="300" y="76" width="86" height="18" class="ln-accent"/><text x="306" y="89" class="t-accent">1.5 s</text>
+                <text x="146" y="118">休止から削除まで</text><rect x="300" y="106" width="86" height="18" class="ln-rule"/><text x="306" y="119" class="t-ink">30 s</text>
+                <rect x="133" y="130" width="267" height="26" class="fill-accent"/>
+                <text x="146" y="148" class="t-ink">外観の保持時間</text><rect x="300" y="136" width="86" height="18" class="ln-accent"/><text x="306" y="149" class="t-accent">300 s</text>
+                <text x="146" y="178">ID 番号の再利用</text><rect x="300" y="166" width="86" height="18" class="ln-rule"/><text x="306" y="179" class="t-ink">ON</text>
+                <text x="146" y="208">外観の平均を除く</text><rect x="300" y="196" width="86" height="18" class="ln-rule"/><text x="306" y="209" class="t-ink">ON</text>
+                <text x="146" y="262" class="t-accent">色付き＝初期値から変更</text>
+              </g>
+              <g class="t-jp t-sm">
+                <rect x="412" y="46" width="60" height="22" class="ln"/><text x="442" y="61" text-anchor="middle" class="t-ink">開始</text>
+                <rect x="478" y="46" width="60" height="22" class="ln-rule"/><text x="508" y="61" text-anchor="middle">停止</text>
+                <text x="412" y="94" class="t-ink">録画</text>
+                <rect x="412" y="102" width="126" height="22" class="ln-rule"/><text x="420" y="117">● 録画開始</text>
+                <text x="412" y="150" class="t-ink">危険エリア</text>
+                <text x="412" y="170">異常なし</text>
+                <text x="412" y="204" class="t-ink">ログ</text>
+              </g>
+              <path d="M412 216H530M412 228H506M412 240H522M412 252H498M412 264H516" class="ln-rule"/>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">図9</span>ランチャーの画面構成（模式図）。左の一覧で設定ページを選び、右のパネルで実行・録画・警報の状態を確認します。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 08 -->
+      <article class="feature" id="f08">
+        <div class="feature-text">
+          <p class="feature-no">機能 08</p>
+          <h3>チェッカーボードによるカメラ校正</h3>
+          <p>印刷したチェッカーボードを使い、3 段階でカメラの配置を求めます。①カメラごとのレンズの特性、②隣り合うカメラ同士の位置関係、③全体を同時に調整する最適化です。カメラを 1 周つないだときに出るずれ（ループ閉合誤差）で、校正の精度を確認できます。</p>
+          <dl class="specs">
+            <div><dt>ループ閉合誤差</dt><dd>0.49° ／ 38 mm（従来の方法では約 8° ／ 1.1 m）</dd></div>
+            <div><dt>再投影誤差</dt><dd>RMS 1.05 px（全体最適化後）</dd></div>
+            <div><dt>校正ボード</dt><dd>交点 9×6、マス 57 mm</dd></div>
+            <div><dt>作業</dt><dd>画面の指示に従って撮影するガイド付きツール</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 480 300" role="img" aria-label="6 台のカメラを隣どうしのペアで 1 周つないだ校正の構成。C1 と C6 の間で閉合誤差を確認する">
+              <path d="M70 240L240 250L410 240L410 60L240 50L70 60" class="ln"/>
+              <path d="M70 60L70 240" class="ln-accent dash"/>
+              <g class="fill-ink">
+                <rect x="65" y="235" width="10" height="10"/><rect x="235" y="245" width="10" height="10"/><rect x="405" y="235" width="10" height="10"/>
+                <rect x="405" y="55" width="10" height="10"/><rect x="235" y="45" width="10" height="10"/><rect x="65" y="55" width="10" height="10"/>
+              </g>
+              <rect x="400" y="230" width="20" height="20" class="ln"/>
+              <g class="t-ink">
+                <text x="56" y="262" text-anchor="end">C1</text><text x="240" y="276" text-anchor="middle">C2</text><text x="424" y="262">C3</text>
+                <text x="424" y="56">C4</text><text x="240" y="36" text-anchor="middle">C5</text><text x="56" y="56" text-anchor="end">C6</text>
+              </g>
+              <text x="424" y="278" class="t-jp t-sm">基準</text>
+              <g class="t-sm">
+                <text x="155" y="262" text-anchor="middle">1.22 px</text>
+                <text x="325" y="262" text-anchor="middle">1.12 px</text>
+                <text x="400" y="154" text-anchor="end">0.97 px</text>
+                <text x="325" y="44" text-anchor="middle">0.95 px</text>
+                <text x="155" y="44" text-anchor="middle">0.86 px</text>
+              </g>
+              <text x="84" y="142" class="t-jp t-sm t-accent">ループ閉合の確認</text>
+              <text x="84" y="160" class="t-accent">0.49° / 38 mm</text>
+              <text x="240" y="154" class="t-jp t-sm" text-anchor="middle">全体最適化後</text>
+              <text x="240" y="172" class="t-sm" text-anchor="middle">RMS 1.05 px</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">図10</span>検証環境での校正の構成。隣り合うカメラのペア（実線、数値はペアごとの再投影誤差）を 1 周つなぎ、C1–C6 間のずれで精度を確認します。C3 を基準とし、全カメラの位置から床面と座標軸を決めます。</figcaption>
+        </figure>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 05 performance ───────── -->
+<section class="section alt" id="performance">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">05</span><h2>性能<wbr>（実測値）</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">数値はすべて検証環境での実測です。測定条件を併記しています。</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">項目</th><th scope="col" class="n">値</th><th scope="col">条件</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">3D 結果の更新頻度</th><td class="n">11.6 回/秒</td><td class="cond">5 名・6 台 1920×1080・推論入力 960 px、3,549 フレームの平均</td></tr>
+            <tr><th scope="row">撮影から 3D 出力までの遅延</th><td class="n">平均 351 ms<br>P95 455 ms</td><td class="cond">同上</td></tr>
+            <tr><th scope="row">ID の一貫性（IDF1）</th><td class="n">0.85</td><td class="cond">5 名・正解付き 3 区間の平均。評価用の固定構成※</td></tr>
+            <tr><th scope="row">追跡精度（MOTA）</th><td class="n">0.89</td><td class="cond">同上</td></tr>
+            <tr><th scope="row">ID の切り替わり</th><td class="n">6.7 回</td><td class="cond">1,000 フレームあたり、同上</td></tr>
+            <tr><th scope="row">割り当てられた ID の数</th><td class="n">5.0</td><td class="cond">実際の人数 5 名に対して（余分な ID なし）</td></tr>
+            <tr><th scope="row">カメラ校正のループ閉合誤差</th><td class="n">0.49° / 38 mm</td><td class="cond">6 台を 1 周つないだときのずれ</td></tr>
+            <tr><th scope="row">GPU メモリ使用量</th><td class="n">0.83 GiB</td><td class="cond">ピーク値、RTX 5070 Ti（16 GB）</td></tr>
+          </tbody>
+          <caption>※ 再現性を確保するため、評価では一部の新しい機能（2026 年 10 月以降に追加した ID 維持の仕組みなど）を無効にした構成で測定しています。推論入力を 1280 px にした高精度設定では、更新頻度は約 25 % 下がります。</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 06 scenes ───────── -->
+<section class="section" id="scenes">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">06</span><h2>活用シーン</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">「同等の環境で検証済み」は、検証録画と近い条件で動作を確認しているものです。「想定用途」は、現在の機能で実現できると考えている使い方です。</p>
+      <ul class="scenes">
+        <li>
+          <div class="scene-head"><h3>製造現場の安全管理</h3><span class="status assumed">想定用途</span></div>
+          <p>工作機械やロボットの周囲に危険エリアを設定し、立ち入りをすぐに知らせます。高さの範囲も指定できるので、床面の作業エリアと架台の上の作業エリアを分けて扱えます。</p>
+          <ul class="uses"><li>3D 位置追跡</li><li>危険エリア</li><li>UDP 連携</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>工場・倉庫の動線分析</h3><span class="status assumed">想定用途</span></div>
+          <p>作業者の移動経路と、どこにどれだけ留まったかを記録します。レイアウトの変更や作業手順の見直しの判断材料になります。</p>
+          <ul class="uses"><li>3D 位置追跡</li><li>CSV 出力</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>研究施設での行動計測</h3><span class="status verified">同等の環境で検証済み</span></div>
+          <p>複数人の位置・骨格と 6 台の同期映像を同時に記録できます。実験のあと、同じ映像で処理をやり直して条件を比べることもできます。</p>
+          <ul class="uses"><li>同期録画</li><li>3D 骨格</li><li>録画の再処理</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>オフィス・教室の在席把握</h3><span class="status verified">同等の環境で検証済み</span></div>
+          <p>17 名が着席した部屋で、ID の維持と顔照合による修正を確認しています。席の利用状況や滞在時間の把握に使えます。</p>
+          <ul class="uses"><li>3D 位置追跡</li><li>顔照合</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>ロボット・AGV との協調</h3><span class="status assumed">想定用途</span></div>
+          <p>人の位置と速度を UDP でロボット側へ送り、人が近づいたときの減速や停止の判断に使います。</p>
+          <ul class="uses"><li>3D 位置追跡</li><li>UDP 連携</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>店舗・展示会場の来場者分析</h3><span class="status assumed">想定用途</span></div>
+          <p>来場者の動線や人が集まる場所を把握します。顔照合を無効にして、位置と ID だけを扱う運用もできます。</p>
+          <ul class="uses"><li>3D 位置追跡</li><li>CSV 出力</li></ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 07 roadmap ───────── -->
+<section class="section" id="roadmap">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">07</span><h2>今後の展開</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">3D 骨格と ID 付きの位置データを土台に、次のような機能と用途への展開を考えています。</p>
+      <div class="table-scroll">
+        <table class="data wide">
+          <thead><tr><th scope="col">項目</th><th scope="col">内容</th><th scope="col">状況</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">転倒・異常姿勢の検知</th><td>3D 骨格から、倒れた・うずくまったといった姿勢を検知して知らせます。</td><td><span class="status study">検討中</span></td></tr>
+            <tr><th scope="row">作業姿勢の評価</th><td>前かがみの角度や腕の上げ方を数値にし、REBA・RULA などの人間工学的な評価を自動化します。</td><td><span class="status idea">構想</span></td></tr>
+            <tr><th scope="row">熟練者の動きの数値化</th><td>熟練者と若手の動きを同じ座標系で比べ、違いを示して技能の伝承に役立てます。</td><td><span class="status idea">構想</span></td></tr>
+            <tr><th scope="row">デジタルツインとの連携</th><td>Unity・Unreal Engine へ位置と骨格をストリーミングします。MQTT・OPC UA による工場システムとの接続も検討しています。</td><td><span class="status study">検討中</span></td></tr>
+            <tr><th scope="row">より広い空間への対応</th><td>カメラ台数の追加、複数の PC での分散処理、PoE・PTP 同期に対応したネットワークカメラへの対応。</td><td><span class="status study">検討中</span></td></tr>
+            <tr><th scope="row">小型機器への移植</th><td>NVIDIA Jetson などの小型機器で動かし、設置に必要な機材を減らします。</td><td><span class="status idea">構想</span></td></tr>
+            <tr><th scope="row">LiDAR との統合</th><td>2D LiDAR の距離データと組み合わせ、暗い場所や死角の多い場所を補います。</td><td><span class="status prototype">試作あり</span></td></tr>
+            <tr><th scope="row">環境センサーとの統合</th><td>CO2・温湿度・粉じんなどの値と人の位置を合わせ、「どこに何人いて、空気の状態はどうか」を一緒に見られるようにします。</td><td><span class="status prototype">試作あり</span></td></tr>
+            <tr><th scope="row">介護・リハビリへの応用</th><td>見守りや、歩幅・歩く速さなどの歩行の解析に応用します。</td><td><span class="status idea">構想</span></td></tr>
+            <tr><th scope="row">骨格のみの記録モード</th><td>映像を残さず、座標と骨格だけを保存します。プライバシーへの配慮が必要な場所での運用に向けた機能です。</td><td><span class="status idea">構想</span></td></tr>
+          </tbody>
+          <caption>試作あり：センサーの読み取りなど一部を試作済み　検討中：方式を検討している段階　構想：アイデアの段階</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 08 specs ───────── -->
+<section class="section alt" id="specs">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">08</span><h2>動作環境</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">検証に使用した構成です。カメラの台数や空間の広さによって必要な性能は変わります。</p>
+      <div class="table-scroll">
+        <table class="data">
+          <tbody>
+            <tr><th scope="row">OS</th><td>Ubuntu 22.04 LTS</td></tr>
+            <tr><th scope="row">ミドルウェア</th><td>ROS 2 Humble</td></tr>
+            <tr><th scope="row">CPU</th><td>Intel Core Ultra 7 265K 相当以上</td></tr>
+            <tr><th scope="row">GPU</th><td>NVIDIA GeForce RTX 5070 Ti（16 GB）相当以上</td></tr>
+            <tr><th scope="row">メモリ</th><td>32 GB 以上</td></tr>
+            <tr><th scope="row">カメラ</th><td>USB カメラ 6 台（1920×1080・30 fps）。検証機種：Arducam B0459</td></tr>
+            <tr><th scope="row">設置</th><td>壁際の高さ 2.5〜2.7 m。部屋のどこでも 2 台以上から見える配置</td></tr>
+            <tr><th scope="row">校正用具</th><td>チェッカーボード（交点 9×6、マス 57 mm）</td></tr>
+            <tr><th scope="row">計測範囲（検証）</th><td>約 9.3 × 9.3 m、高さ 3 m の室内</td></tr>
+            <tr><th scope="row">出力</th><td>UDP（JSON）、CSV、ROS 2 トピック、同期録画（MP4）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 09 flow ───────── -->
+<section class="section" id="flow">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">09</span><h2>導入の流れ</h2></header>
+    <div class="sec-body">
+      <ol class="steps">
+        <li>
+          <h3>ヒアリング・現地確認</h3>
+          <p>目的、計測したい範囲、カメラを取り付けられる場所を確認します。図面や写真があれば、カメラの配置を事前に検討します。</p>
+        </li>
+        <li>
+          <h3>カメラの設置</h3>
+          <p>部屋のどこにいても 2 台以上に映るよう、壁際の高い位置に取り付けます。カメラは USB の接続口で自動的に判別します。</p>
+        </li>
+        <li>
+          <h3>キャリブレーション</h3>
+          <p>チェッカーボードを各カメラに見せて撮影し、カメラの特性と位置関係を求めます。ループ閉合誤差で精度を確認します。</p>
+        </li>
+        <li>
+          <h3>運用開始・調整</h3>
+          <p>ランチャーから起動し、人数や部屋の状況に合わせて設定を調整します。危険エリアや出力先もここで設定します。</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 10 faq ───────── -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">10</span><h2>よくある<wbr>質問</h2></header>
+    <div class="sec-body">
+      <div class="faq">
+        <details>
+          <summary>映像は外部に送信されますか。</summary>
+          <div class="answer"><p>いいえ。映像の処理はすべて PC の中で行います。外部に出力するのは ID と座標（必要に応じて速度）だけです。顔照合は数値化した特徴を使い、顔画像は初期設定では保存しません。顔照合そのものを無効にすることもできます。</p></div>
+        </details>
+        <details>
+          <summary>何人まで追跡できますか。</summary>
+          <div class="answer"><p>検証では、17 名が在室する部屋で動作を確認しています。隣の人との間隔が 0.5 m 程度まで密集すると ID の入れ替わりが増えるため、人数や配置に合わせて設定を調整します。</p></div>
+        </details>
+        <details>
+          <summary>カメラの台数は変えられますか。</summary>
+          <div class="answer"><p>現在の構成は 6 台です。2 台以上に映っていれば 3D 位置を計算できるため、狭い部屋では台数を減らした運用も考えられます（環境ごとに確認が必要です）。7 台以上への拡張は今後の対応予定です。</p></div>
+        </details>
+        <details>
+          <summary>屋外や暗い場所でも使えますか。</summary>
+          <div class="answer"><p>現在は、通常の照明がある屋内でのみ検証しています。屋外や暗い場所での動作は確認していません。</p></div>
+        </details>
+        <details>
+          <summary>位置の精度はどのくらいですか。</summary>
+          <div class="answer"><p>カメラ校正の誤差は、ループ閉合で 0.49° ／ 38 mm です。関節の検出に 2 px の誤差があると仮定したシミュレーションでは、3D 位置の平均誤差は約 8 mm でした。実際には姿勢や遮蔽の影響が加わります。mm 単位の正解データを使った実測評価は、今後実施する予定です。</p></div>
+        </details>
+        <details>
+          <summary>手持ちのカメラを使えますか。</summary>
+          <div class="answer"><p>USB 接続（UVC）で 1920×1080 の映像を取得できるカメラであれば、使える可能性があります。ネットワークカメラへの対応は今後の課題です。</p></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 11 contact ───────── -->
+<section class="section alt" id="contact">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">11</span><h2>お問い合わせ</h2></header>
+    <div class="sec-body">
+      <p>デモのご依頼、導入のご相談、技術的なご質問は、メールでお送りください。</p>
+      <!-- TODO: 実際の連絡先に差し替える -->
+      <a class="contact-mail" href="mailto:contact@example.com">contact@example.com</a>
+      <p>次の内容を書き添えていただくと、回答がスムーズです。</p>
+      <ul class="contact-list">
+        <li>お名前・ご所属</li>
+        <li>使いたい場所（部屋の広さ、天井の高さ）と、おおよその人数</li>
+        <li>知りたいこと（位置・動線・姿勢・立ち入り検知など）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© 2026 MVT-3D　·　<a href="tech.html">技術詳細</a>　·　<a href="#contact">お問い合わせ</a></p>
+    <p>このページの 3D データと図は、検証録画から再構成した骨格・座標のみで作成しています。個人を特定できる映像は含みません。</p>
+  </div>
+</footer>
+
+</body>
+</html>
