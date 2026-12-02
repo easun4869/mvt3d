@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVT-3D | Multi-camera 3D people tracking system</title>
+<meta name="description" content="MVT-3D finds the 3D position, skeleton and ID of everyone in a room in real time from the video of 6 cameras. No tags or markers need to be worn.">
+<meta property="og:title" content="MVT-3D | Multi-camera 3D people tracking system">
+<meta property="og:description" content="Finds the 3D position, skeleton and ID of everyone in a room in real time from the video of 6 cameras.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://easun4869.github.io/mvt3d/img/og.en.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:locale" content="en_US">
+<link rel="canonical" href="https://easun4869.github.io/mvt3d/en/">
+<link rel="alternate" hreflang="ja" href="https://easun4869.github.io/mvt3d/">
+<link rel="alternate" hreflang="en" href="https://easun4869.github.io/mvt3d/en/">
+<link rel="alternate" hreflang="zh-Hans" href="https://easun4869.github.io/mvt3d/zh/">
+<link rel="alternate" hreflang="x-default" href="https://easun4869.github.io/mvt3d/">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script type="module" src="../assets/js/replay.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="brand-name">MVT-3D</span></a>
+    <nav class="site-nav" id="site-nav" aria-label="On this page">
+      <ul>
+        <li><a href="#benefits">Benefits</a></li>
+        <li><a href="#robust">ID retention</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#compare">Compare</a></li>
+        <li><a href="#scenes">Use cases</a></li>
+        <li><a href="#roadmap">Roadmap</a></li>
+        <li><a href="#specs">Specs</a></li>
+        <li><a href="#flow">Deployment</a></li>
+        <li><a href="tech.html">Technology</a></li>
+        <li><a class="nav-contact" href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <nav class="lang-switch" aria-label="Language">
+      <a href="../" hreflang="ja" lang="ja" aria-label="日本語"><span class="l-full">日本語</span><span class="l-short">JA</span></a>
+      <a href="./" hreflang="en" lang="en" aria-label="English" aria-current="true"><span class="l-full">English</span><span class="l-short">EN</span></a>
+      <a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" aria-label="简体中文"><span class="l-full">简体中文</span><span class="l-short">中文</span></a>
+    </nav>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-icon" aria-hidden="true"></span>Menu</button>
+  </div>
+</header>
+<script src="../assets/js/site.js"></script>
+
+<main>
+
+<!-- ───────── hero ───────── -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <p class="hero-kicker">Multi-camera 3D people tracking system</p>
+      <h1>MVT-3D</h1>
+      <p class="hero-lead">From the video of 6 cameras mounted along the walls of a room, MVT-3D finds the 3D position, skeleton and ID of everyone in the room in real time. Each person keeps their ID when people cross paths, when they step behind objects, and when they wear similar clothing. No tags or markers are needed.</p>
+      <dl class="keyfigs">
+        <div><dt>Camera setup</dt><dd>6<small>cameras</small></dd></div>
+        <div><dt>Real-time processing (average)</dt><dd>11.6<small>fps</small></dd></div>
+        <div><dt>ID retention when people cross</dt><dd>9/9<small>cases</small><sup>※</sup></dd></div>
+      </dl>
+      <ol class="notes">
+        <li>※ In a 40-second segment of the test recording made on November 4, 2026 at 17:55 (up to 14 people in the room), two people passed within 0.8 m of each other 9 times. We visually checked the video before and after all 9 crossings (<a href="#robust">03</a>). The more crowded a space is, the more likely IDs are to be swapped, so the settings need to be adjusted to the number of people.</li>
+      </ol>
+    </div>
+
+    <figure class="viewer" data-src="../data/replay.json">
+      <div class="viewer-stage">
+        <canvas class="viewer-gl" aria-label="3D playback of the test data"></canvas>
+        <canvas class="viewer-labels" aria-hidden="true"></canvas>
+        <div class="viewer-alert" role="status" hidden></div>
+        <span class="viewer-hint" hidden>Drag to rotate</span>
+        <img class="viewer-fallback" src="../img/trajectories.en.svg" alt="Tracked trajectories from the test data (top view)">
+      </div>
+      <div class="viewer-bar" hidden>
+        <button type="button" data-act="play">Pause</button>
+        <input class="viewer-seek" type="range" min="0" max="599" value="0" step="1" aria-label="Playback position">
+        <span class="viewer-time">00.0 / 40.0 s</span>
+        <div class="viewer-toggles">
+          <button type="button" data-act="view" aria-pressed="false">Top view</button>
+          <button type="button" data-act="skel" aria-pressed="true">Skeleton</button>
+          <button type="button" data-act="zone" aria-pressed="false">Danger zone</button>
+        </div>
+      </div>
+      <div class="viewer-events" hidden><span class="ve-label">Crossing scene</span></div>
+      <figcaption><span class="fig-no">Fig. 0</span>Actual output reconstructed from the test recording made on November 4, 2026 at 16:45 (40 seconds, up to 13 people in the room at the same time). No camera video is included. Dot colors show IDs, and the vertical line down to the floor shows where each person is.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ───────── 01 issues ───────── -->
+<section class="section" id="issues">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">01</span><h2>Does this sound familiar?</h2></header>
+    <div class="sec-body">
+      <ol class="issues">
+        <li>
+          <h3>People have to wear tags or devices so you know where they are</h3>
+          <p>UWB tags and beacons have to be handed out and charged, and someone has to make sure people wear them. They are hard to use for visitors and short-term workers.</p>
+        </li>
+        <li>
+          <h3>Crossings and occlusion make it unclear who is who</h3>
+          <p>With a single camera, detection breaks off when a person goes behind a desk, a shelf or another person. After people cross paths, their IDs get swapped, especially when their clothing is similar, such as uniforms.</p>
+        </li>
+        <li>
+          <h3>Staff watch by eye for people entering dangerous areas</h3>
+          <p>Posting guards and watching monitors at all times is costly, and some things will always be missed.</p>
+        </li>
+        <li>
+          <h3>You want movement data, but video cannot leave the site</h3>
+          <p>Products that analyze video in the cloud are hard to adopt at sites where video cannot be sent outside.</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 02 benefits ───────── -->
+<section class="section" id="benefits">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">02</span><h2>Benefits</h2></header>
+    <div class="sec-body">
+      <ol class="benefits">
+        <li><div>
+          <h3>IDs stay the same through crossings, occlusion and similar clothing</h3>
+          <p>MVT-3D decides who is who by combining position from 6 directions, the consistency of each camera's track numbers, appearance and face matching. If a person is out of view for a while, they get the same ID back as long as they reappear within 30 seconds. <a href="#robust">See 03 for details</a></p>
+        </div></li>
+        <li><div>
+          <h3>Viewing from 6 directions copes well with occlusion</h3>
+          <p>A 3D position can be computed whenever a person is visible to 2 or more cameras. Tracking continues even if some cameras are blocked.</p>
+        </div></li>
+        <li><div>
+          <h3>Nothing to wear, just everyday clothes</h3>
+          <p>People are tracked as they are, in work clothes or their own clothes. No tags to hand out or charge.</p>
+        </div></li>
+        <li><div>
+          <h3>Runs on one PC, and video stays on site</h3>
+          <p>One PC with a GPU does the processing for all 6 cameras. No external servers or cloud services are used to analyze the video.</p>
+        </div></li>
+        <li><div>
+          <h3>Easy to connect to existing systems</h3>
+          <p>IDs and coordinates are output over UDP (JSON format), as CSV and as ROS 2 topics. The UDP receiver does not need ROS.</p>
+        </div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 03 robust ───────── -->
+<section class="section wide alt" id="robust">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">03</span><h2>Keeping IDs through crossings, occlusion and similar clothing</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">Where people move around, the hard part is not finding people but keeping track of who is who. For each of the three situations where IDs are most easily mixed up, MVT-3D uses a separate mechanism. Each mechanism is described in <a href="tech.html#tracking">Technical details T4 and T5</a>.</p>
+      <div class="robust">
+        <article>
+          <p class="robust-no">Case 1</p>
+          <h3>Crossing paths</h3>
+          <p class="robust-problem">When two people overlap in the image, a single camera cannot tell who is who, and their IDs get swapped once they separate.</p>
+          <ul>
+            <li>Among the 6 cameras, there are views in which the two people do not overlap. In 3D space the two are apart, so their positions tell them apart.</li>
+            <li>The system remembers each camera's track number for every ID and rejects assignments where the numbers conflict (an ID jumping to another person).</li>
+            <li>The next position is predicted, including velocity, and assignments that do not match the direction of travel are avoided.</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>ID jumping to another person</dt>
+            <dd><span class="num">12.8 → 3.3</span> per min (5 people)<br><span class="num">160 → 32</span> per min (10 or more people)</dd>
+          </dl>
+        </article>
+        <article>
+          <p class="robust-no">Case 2</p>
+          <h3>Hidden behind objects or people (occlusion)</h3>
+          <p class="robust-problem">When a person goes behind a desk, a shelf or another person, detection stops in that camera. If tracking relies on one camera, the ID is lost at this point.</p>
+          <ul>
+            <li>A 3D position can be computed if a person is visible in 2 of the 6 cameras.</li>
+            <li>People who are half hidden, and therefore detected with lower confidence, are still used to continue their existing track numbers.</li>
+            <li>When a person is completely out of view, the system predicts their position and waits. If they are found nearby again within 30 seconds, they get the same ID back.</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>Without the recovery mechanism</dt>
+            <dd>Only 5 people present, but the number of IDs rose to <span class="num">20.3</span> (<span class="num">5.0</span> with the mechanism)</dd>
+          </dl>
+        </article>
+        <article>
+          <p class="robust-no">Case 3</p>
+          <h3>Similar clothing</h3>
+          <p class="robust-problem">Methods that tell people apart by appearance (mainly clothing) cannot distinguish people in uniforms or in clothes of the same color. In the same room under the same lighting, everyone's appearance gives similar values.</p>
+          <ul>
+            <li>The average of everyone is subtracted from the appearance features before comparing them, which removes what the room and lighting have in common.</li>
+            <li>Appearance alone does not decide. It is weighed together with position, velocity and the consistency of each camera's track numbers.</li>
+            <li>The case that still cannot be decided, two people in similar clothing crossing, is checked with face matching. If their IDs were swapped, they are swapped back (<a href="#f03">Feature 03</a>).</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>Appearance similarity between different people (median)</dt>
+            <dd><span class="num">0.69 → −0.27</span> (after removing the common component)</dd>
+            <dt>Face matching similarity</dt>
+            <dd>Same person, bottom 5 %: <span class="num">0.48–0.52</span><br>Different people, top 5 %: <span class="num">0.26–0.33</span></dd>
+          </dl>
+        </article>
+      </div>
+
+      <div class="robust-case">
+        <figure>
+          <div class="fig-frame"><img src="../img/crossing.en.svg" alt="Real data of two people crossing. Top: top-view trajectories of the two people. Bottom: when each person was visible in each camera and when 3D tracking continued." width="600" height="510" loading="lazy"></div>
+          <figcaption><span class="fig-no">Fig. 1</span>A crossing in real data (test recording made on November 4, 2026 at 17:55, 108.7 seconds from the start). Top: trajectories of the two people (3 seconds before and after, dots every 0.5 seconds, open circles mark the start). Bottom: when each person was visible in each camera (color) and when they were observed by 3D tracking (black).</figcaption>
+        </figure>
+        <div>
+          <h3>In real data: before and after a crossing</h3>
+          <p>Two people in dark jackets (ID 4 and ID 12) came within 0.39 m of each other as they passed. For about 1 second just before the crossing, ID 12 was not visible to any of the 6 cameras (Fig. 1 bottom, the gap in ID 12's black bar). During that time the system predicted the position and waited, and when the person reappeared, they got the same ID 12 back.</p>
+          <p>In the 40 seconds of this recording (105–145 seconds from the start, up to 14 people in the room), there are 9 crossings like this within 0.8 m. We visually checked the video 2 seconds before and after each one, and in all 9 the IDs were not swapped. In 2 of them, both people wore dark clothing.</p>
+          <p>Fig. 0 (the 16:45 recording) also contains one crossing where two people come within 0.37 m. You can replay it in 3D with the "Crossing scene" button below the viewer. We checked this scene against the video as well, and the IDs were not swapped.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 03 overview ───────── -->
+<section class="section alt" id="overview">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">04</span><h2>System overview</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">MVT-3D links 2D pose estimation, per-camera tracking, multi-view geometry and 3D tracking into a single processing pipeline. Each stage runs as a separate process, and all computation after 2D detection takes about 7 ms per frame.</p>
+
+      <figure>
+        <ol class="flow">
+          <li><span class="step-no">01</span><h3>Capture</h3><p>Takes in video from 6 USB cameras (1920×1080).</p><span class="out">→ 6 images</span></li>
+          <li><span class="step-no">02</span><h3>2D skeleton detection</h3><p>Runs a single inference on all 6 images together and finds 17 joints for each person.</p><span class="out">→ 2D joints</span></li>
+          <li><span class="step-no">03</span><h3>Per-camera tracking</h3><p>Each camera numbers and tracks the people in its own image.</p><span class="out">→ per-camera IDs</span></li>
+          <li><span class="step-no">04</span><h3>Multi-view association</h3><p>Matches the same person across cameras using position and appearance conditions, then computes the 3D position by triangulation.</p><span class="out">→ 3D points (mm)</span></li>
+          <li><span class="step-no">05</span><h3>3D tracking</h3><p>Assigns and keeps one ID per person for the whole space (global ID).</p><span class="out">→ 3D trajectories with IDs</span></li>
+          <li><span class="step-no">06</span><h3>Output</h3><p>Visualization, danger zone checks, recording and sending to external systems.</p><span class="out">→ UDP / CSV / ROS 2</span></li>
+        </ol>
+        <figcaption><span class="fig-no">Fig. 2</span>Processing flow. Processing time and algorithms for each stage are summarized in <a href="tech.html#pipeline">Technical details</a>.</figcaption>
+      </figure>
+
+      <div class="overview-grid">
+        <figure>
+          <div class="fig-frame"><img src="../img/camera-layout.en.svg" alt="Camera layout of the test environment. 6 cameras are mounted along the walls of a room about 9.3 m square, facing the center." width="600" height="600" loading="lazy"></div>
+          <figcaption><span class="fig-no">Fig. 3</span>Camera layout of the test environment (top view). Gray is a point cloud of the room measured in advance; darker areas are desks and shelves. The fan shapes show each camera's direction and horizontal field of view.</figcaption>
+        </figure>
+        <div>
+          <h3>Camera placement</h3>
+          <p>The cameras are mounted high on the walls (2.5–2.7 m above the floor in the test environment), facing each other, so that a person anywhere in the room is seen by 2 or more cameras.</p>
+          <p>The relative positions of the cameras are found with a printed checkerboard (<a href="#f08">Feature 08</a>). Once this is done, it does not need to be repeated unless a camera is moved.</p>
+          <h3 style="margin-top:28px">Coordinate system</h3>
+          <p>Output coordinates use a 3D coordinate system fixed to the room (in mm, with the floor at height 0). Danger zones and integration with external systems use the same coordinate system.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 04 features ───────── -->
+<section class="section wide" id="features">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">05</span><h2>Features</h2></header>
+    <div class="sec-body">
+
+      <!-- 01 -->
+      <article class="feature" id="f01">
+        <div class="feature-text">
+          <p class="feature-no">Feature 01</p>
+          <h3>Real-time 3D position tracking</h3>
+          <p>Each person in the space gets an ID, and their 3D position and velocity are output every frame. When a person goes out of view, the system predicts their position and waits, and the person keeps the same ID when they return. Brief "ghosts" caused by false detections are suppressed: an ID is not confirmed until the candidate has been observed continuously for a set time.</p>
+          <dl class="specs">
+            <div><dt>Output</dt><dd>ID, position x, y, z (mm), velocity (mm/s), observation status</dd></div>
+            <div><dt>Position accuracy</dt><dd>about 50 mm (measured against a 2D LiDAR and a laser distance meter)</dd></div>
+            <div><dt>Update rate</dt><dd>11.6 fps (with 5 people in the room)</dd></div>
+            <div><dt>New ID confirmed</dt><dd>after 1.5 s of continuous observation</dd></div>
+            <div><dt>Temporary loss</dt><dd>Same ID if observed again nearby within 30 s. Within 5 min, also matched by appearance features</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame"><img src="../img/trajectories.en.svg" alt="Tracked trajectories over 40 seconds. People who walked along the aisles appear as long lines; seated people appear as small clusters of dots." width="600" height="600" loading="lazy"></div>
+          <figcaption><span class="fig-no">Fig. 4</span>Tracked trajectories over the same 40 seconds as Fig. 0 (real data, 14 IDs). Seated people appear as small clusters of dots, and people who walked appear as lines.</figcaption>
+        </figure>
+      </article>
+
+      <!-- 02 -->
+      <article class="feature" id="f02">
+        <div class="feature-text">
+          <p class="feature-no">Feature 02</p>
+          <h3>3D skeleton</h3>
+          <p>The 17 joints detected in each camera are triangulated to reconstruct a 3D skeleton. Human body constraints, such as bone lengths and the directions in which joints can bend, are applied, so impossible poses such as a knee bending backward are not displayed. When arms or legs are briefly hidden, their last pose is held and kept aligned with the torso.</p>
+          <dl class="specs">
+            <div><dt>Joints</dt><dd>17 (COCO format)</dd></div>
+            <div><dt>Constraint violations shown</dt><dd>35 % → 0 % (before vs. after improvement, 1,800 frames, 15 IDs)</dd></div>
+            <div><dt>Computation time</dt><dd>about 9 ms/frame (with 3 people in the room)</dd></div>
+            <div><dt>Effect on tracking</dt><dd>None (skeletons are computed on the display side)</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame"><img src="../img/gait-strip.en.svg" alt="Seven 3D skeletons of one walking person, shown every 0.4 seconds. The person walks from left to right." width="600" height="360" loading="lazy"></div>
+          <figcaption><span class="fig-no">Fig. 5</span>3D skeletons of one walking person, shown every 0.4 seconds (real data). The horizontal spacing is the actual distance moved: about 2.7 m in 2.4 seconds.</figcaption>
+        </figure>
+      </article>
+
+      <!-- 03 -->
+      <article class="feature" id="f03">
+        <div class="feature-text">
+          <p class="feature-no">Feature 03</p>
+          <h3>ID correction by face matching</h3>
+          <p>When two people in similar clothing cross, their IDs can get swapped if only appearance is used. MVT-3D registers face features while each ID is stable. When people come close or move suddenly, it matches faces and automatically swaps mixed-up IDs back.</p>
+          <dl class="specs">
+            <div><dt>Matching interval</dt><dd>Normally every 10 s. After an approach or fast movement, every 1 s for 5 s</dd></div>
+            <div><dt>Types of correction</dt><dd>Swapping two people's IDs, moving to a free ID, restoring a previous ID, splitting off as a different person</dd></div>
+            <div><dt>Preventing wrong corrections</dt><dd>Weak evidence is put on hold. A correction is made only when it agrees twice, with a re-check 1 s later</dd></div>
+            <div><dt>Face data</dt><dd>Only numerical features are used for matching; face images are not saved (default). The whole function can be turned off</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 250" role="img" aria-label="Two people cross and their IDs get swapped; face matching while they are close swaps them back">
+              <text x="40" y="16" class="t-jp t-sm">Line color = actual person · Label = assigned ID</text>
+              <rect x="228" y="26" width="150" height="188" class="fill-accent"/>
+              <text x="234" y="42" class="t-jp t-sm t-accent">Close → check every 1 s</text>
+              <path d="M40 70 C170 70 230 120 300 120 C370 120 430 170 540 170" fill="none" stroke="#4f7fc4" stroke-width="2"/>
+              <path d="M40 170 C170 170 230 120 300 120 C370 120 430 70 540 70" fill="none" stroke="#d08a2c" stroke-width="2"/>
+              <text x="58" y="60" class="t-ink">ID 3</text>
+              <text x="58" y="192" class="t-ink">ID 5</text>
+              <text x="306" y="99" class="t-alarm">ID 3 ×</text>
+              <text x="306" y="152" class="t-alarm">ID 5 ×</text>
+              <path d="M352 52V206" class="ln-accent dash"/>
+              <text x="358" y="64" class="t-accent">SWAP</text>
+              <text x="470" y="62" class="t-ink">ID 5</text>
+              <text x="470" y="192" class="t-ink">ID 3</text>
+              <path d="M40 214H540" class="ln"/>
+              <path d="M70 209v10M520 209v10" class="ln"/>
+              <path d="M244 209v10M268 209v10M292 209v10M316 209v10M340 209v10M364 209v10" class="ln-accent"/>
+              <text x="70" y="236" class="t-jp t-sm" text-anchor="middle">Normal check</text>
+              <text x="520" y="236" class="t-jp t-sm" text-anchor="middle">Normal check</text>
+              <text x="304" y="236" class="t-jp t-sm t-accent" text-anchor="middle">Check while close (every 1 s)</text>
+              <text x="540" y="204" class="t-jp t-sm" text-anchor="end">Time →</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">Fig. 6</span>Right after a crossing, the IDs of two similar-looking people get swapped (red). Matching while they are close finds the mismatch and swaps the IDs back.</figcaption>
+        </figure>
+      </article>
+
+      <!-- 04 -->
+      <article class="feature" id="f04">
+        <div class="feature-text">
+          <p class="feature-no">Feature 04</p>
+          <h3>Danger zone intrusion alarm</h3>
+          <p>Specify an area on the floor (X, Y) and, if needed, a height range (Z). As soon as a person enters, the system alerts with a warning sound and an on-screen display. Each person is treated as a vertical line segment from the floor to the head, so the same setup method works for low zones, such as around a machine, and for high zones, such as work at height.</p>
+          <dl class="specs">
+            <div><dt>Alarm trigger</dt><dd>When a person stays inside the zone for 0.2 s</dd></div>
+            <div><dt>Alarm reset</dt><dd>1 s after leaving the zone</dd></div>
+            <div><dt>Who is checked</dt><dd>People actually observed within the last 1 s (a predicted position alone does not trigger the alarm)</dd></div>
+            <div><dt>Changing zones</dt><dd>Can be changed during operation, no restart needed</dd></div>
+            <div><dt>Time to alarm</dt><dd>about 0.55 s (about 0.35 s to compute the 3D position + 0.2 s confirmation to prevent false alarms; the confirmation time is adjustable)</dd></div>
+            <div><dt>External output</dt><dd>UDP (standard). Output to PLCs, signal towers, OPC UA and other systems is available on request</dd></div>
+          </dl>
+          <p class="feature-link">Press the "Danger zone" button in Fig. 0 to see the results with a demo zone placed in the test data.</p>
+          <aside class="notice">
+            <strong>Role in safety applications</strong>
+            <p>MVT-3D does not replace safety devices such as emergency stop devices, safety fences or safety laser scanners. Use it as a supplementary monitor that gives early warning when people enter, together with your existing safety measures.</p>
+          </aside>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 252" role="img" aria-label="Danger zone check. A person is treated as a line segment from the floor to the head; if it overlaps the zone, it counts as an intrusion">
+              <path d="M40 215V50M36 215h4M36 160h4M36 105h4M36 50h4" class="ln-sub"/>
+              <text x="30" y="219" text-anchor="end" class="t-sm">0</text>
+              <text x="30" y="164" text-anchor="end" class="t-sm">1</text>
+              <text x="30" y="109" text-anchor="end" class="t-sm">2</text>
+              <text x="30" y="54" text-anchor="end" class="t-sm">3 m</text>
+              <path d="M44 215H540" class="ln"/>
+              <path d="M56 215l-8 8M80 215l-8 8M104 215l-8 8M128 215l-8 8M152 215l-8 8M176 215l-8 8M200 215l-8 8M224 215l-8 8M248 215l-8 8M272 215l-8 8M296 215l-8 8M320 215l-8 8M344 215l-8 8M368 215l-8 8M392 215l-8 8M416 215l-8 8M440 215l-8 8M464 215l-8 8M488 215l-8 8M512 215l-8 8M536 215l-8 8" class="ln-rule"/>
+              <!-- area A: low -->
+              <rect x="70" y="160" width="150" height="55" class="fill-alarm ln-alarm"/>
+              <text x="70" y="242" class="t-jp t-sm t-alarm">Zone A: Z 0–1.0 m (around a machine)</text>
+              <path d="M190 215V124" stroke="#b3261e" stroke-opacity="0.22" stroke-width="7"/>
+              <path d="M190 215V160" stroke="#b3261e" stroke-width="4"/>
+              <circle cx="190" cy="124" r="8" class="ln fill-paper"/>
+              <path d="M190 132V172M190 172l-8 43M190 172l8 43M190 141l-12 24M190 141l12 24" class="ln"/>
+              <text x="232" y="186" class="t-jp t-alarm">Intrusion</text>
+              <text x="232" y="202" class="t-jp t-sm">Segment overlaps zone</text>
+              <!-- area B: high -->
+              <rect x="340" y="50" width="170" height="27.5" class="fill-alarm ln-alarm"/>
+              <text x="340" y="42" class="t-jp t-sm t-alarm">Zone B: Z 2.5–3.0 m (at height)</text>
+              <path d="M425 215V124" stroke="#5c5f66" stroke-opacity="0.25" stroke-width="7"/>
+              <circle cx="425" cy="124" r="8" class="ln fill-paper"/>
+              <path d="M425 132V172M425 172l-8 43M425 172l8 43M425 141l-12 24M425 141l12 24" class="ln"/>
+              <path d="M446 116V80M441 116h10M441 80h10" class="ln-sub dash"/>
+              <text x="456" y="102" class="t-jp t-sm">Does not reach</text>
+              <text x="456" y="186" class="t-jp t-ink">No intrusion</text>
+              <text x="456" y="202" class="t-jp t-sm">Head at 1.7 m</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">Fig. 7</span>How intrusion is judged (side view). A low zone raises the alarm as soon as a person steps into it. A high zone raises the alarm when a person rises to that height (by standing on a stepladder or platform).</figcaption>
+        </figure>
+      </article>
+
+      <!-- 05 -->
+      <article class="feature" id="f05">
+        <div class="feature-text">
+          <p class="feature-no">Feature 05</p>
+          <h3>Synchronized recording from 6 cameras, scheduled recording</h3>
+          <p>Video from all 6 cameras can be recorded without stopping tracking. Frames are aligned so that the same frame number means the same time in every camera, so the recorded video can be used as is for analysis and reprocessing. Scheduled recording with set start and end times is also supported.</p>
+          <dl class="specs">
+            <div><dt>Time reference</dt><dd>Capture time recorded by the camera driver</dd></div>
+            <div><dt>Alignment</dt><dd>Frame k = start time + k ÷ frame rate. Missing frames are filled with the previous image</dd></div>
+            <div><dt>Encoding</dt><dd>GPU hardware encoder (NVENC)</dd></div>
+            <div><dt>Effect on tracking</dt><dd>Processing speed drops by about 4 % while recording</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 236" role="img" aria-label="Capture times of 6 cameras aligned to frame numbers on a common time base">
+              <text x="90" y="14" class="t-sm">Time of output frame k = T0 + k / fps</text>
+              <g class="ln-rule">
+                <path d="M90 36V196M170 36V196M250 36V196M330 36V196M410 36V196M490 36V196"/>
+              </g>
+              <g class="t-sm" text-anchor="middle">
+                <text x="90" y="31">k=0</text><text x="170" y="31">1</text><text x="250" y="31">2</text><text x="330" y="31">3</text><text x="410" y="31">4</text><text x="490" y="31">5</text>
+              </g>
+              <g class="t-ink"><text x="24" y="56">C1</text><text x="24" y="82">C2</text><text x="24" y="108">C3</text><text x="24" y="134">C4</text><text x="24" y="160">C5</text><text x="24" y="186">C6</text></g>
+              <!-- capture ticks (ink) and snaps to slots (accent) -->
+              <g class="ln">
+                <path d="M84 46v12M174 46v12M247 46v12M337 46v12M405 46v12M492 46v12"/>
+                <path d="M93 72v12M162 72v12M255 72v12M328 72v12M416 72v12M486 72v12"/>
+                <path d="M88 98v12M176 98v12M243 98v12M333 98v12M409 98v12M498 98v12"/>
+                <path d="M98 124v12M167 124v12M252 124v12M324 124v12M414 124v12M488 124v12"/>
+                <path d="M86 150v12M172 150v12M335 150v12M403 150v12M493 150v12"/>
+                <path d="M95 176v12M165 176v12M257 176v12M326 176v12M412 176v12M484 176v12"/>
+              </g>
+              <g class="fill-ink" style="fill:var(--accent)">
+                <circle cx="90" cy="52" r="2.6"/><circle cx="170" cy="52" r="2.6"/><circle cx="250" cy="52" r="2.6"/><circle cx="330" cy="52" r="2.6"/><circle cx="410" cy="52" r="2.6"/><circle cx="490" cy="52" r="2.6"/>
+                <circle cx="90" cy="78" r="2.6"/><circle cx="170" cy="78" r="2.6"/><circle cx="250" cy="78" r="2.6"/><circle cx="330" cy="78" r="2.6"/><circle cx="410" cy="78" r="2.6"/><circle cx="490" cy="78" r="2.6"/>
+                <circle cx="90" cy="104" r="2.6"/><circle cx="170" cy="104" r="2.6"/><circle cx="250" cy="104" r="2.6"/><circle cx="330" cy="104" r="2.6"/><circle cx="410" cy="104" r="2.6"/><circle cx="490" cy="104" r="2.6"/>
+                <circle cx="90" cy="130" r="2.6"/><circle cx="170" cy="130" r="2.6"/><circle cx="250" cy="130" r="2.6"/><circle cx="330" cy="130" r="2.6"/><circle cx="410" cy="130" r="2.6"/><circle cx="490" cy="130" r="2.6"/>
+                <circle cx="90" cy="156" r="2.6"/><circle cx="170" cy="156" r="2.6"/><circle cx="330" cy="156" r="2.6"/><circle cx="410" cy="156" r="2.6"/><circle cx="490" cy="156" r="2.6"/>
+                <circle cx="90" cy="182" r="2.6"/><circle cx="170" cy="182" r="2.6"/><circle cx="250" cy="182" r="2.6"/><circle cx="330" cy="182" r="2.6"/><circle cx="410" cy="182" r="2.6"/><circle cx="490" cy="182" r="2.6"/>
+              </g>
+              <circle cx="250" cy="156" r="3.6" class="fill-paper ln-alarm"/>
+              <path d="M174 156H244" class="ln-alarm dash"/>
+              <text x="260" y="171" class="t-jp t-sm t-alarm">Missing → previous frame reused</text>
+              <g class="t-jp t-sm">
+                <path d="M90 212v10" class="ln"/><text x="98" y="221">Camera capture time</text>
+                <circle cx="236" cy="217" r="2.6" style="fill:var(--accent)"/><text x="244" y="221">Assigned to output frame</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">Fig. 8</span>Capture times that vary from camera to camera are aligned to a common time base. Every camera's file ends up with the same number of frames.</figcaption>
+        </figure>
+      </article>
+
+      <!-- 06 -->
+      <article class="feature" id="f06">
+        <div class="feature-text">
+          <p class="feature-no">Feature 06</p>
+          <h3>Integration with external systems</h3>
+          <p>Tracking results are sent every frame over UDP as JSON data. The receiver does not need ROS: any environment that can receive UDP will work, including Python, C# (Unity) and C++. Sending to several destinations at once and multicast are also supported.</p>
+          <dl class="specs">
+            <div><dt>Output formats</dt><dd>UDP (JSON), CSV files, ROS 2 topics</dd></div>
+            <div><dt>Contents</dt><dd>ID, position, velocity, observation status, tracking duration, sequence number (for detecting dropped packets)</dd></div>
+            <div><dt>Who is sent</dt><dd>People actually observed within the last 0.5 s (adjustable)</dd></div>
+            <div><dt>Receiver sample</dt><dd>Includes a receiver program that runs with the Python standard library only</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+<pre class="code"><span class="c">// UDP data for one frame (example)</span>
+{
+  <span class="k">"v"</span>: 1,
+  <span class="k">"type"</span>: "multicam_tracked_persons",
+  <span class="k">"seq"</span>: 18342,
+  <span class="k">"stamp"</span>: 1764573610.214,
+  <span class="k">"units"</span>: "mm",
+  <span class="k">"coord"</span>: "world",
+  <span class="k">"persons"</span>: [
+    { <span class="k">"gid"</span>: 3, <span class="k">"x"</span>: -4060, <span class="k">"y"</span>: 4975, <span class="k">"z"</span>: 1625,
+      <span class="k">"vx"</span>: -412, <span class="k">"vy"</span>: 38, <span class="k">"vz"</span>: 0,
+      <span class="k">"missed"</span>: 0, <span class="k">"age"</span>: 1234 },
+    { <span class="k">"gid"</span>: 7, <span class="k">"x"</span>: -1820, <span class="k">"y"</span>: 2210, <span class="k">"z"</span>: 1172,
+      <span class="k">"vx"</span>: 6, <span class="k">"vy"</span>: -3, <span class="k">"vz"</span>: 0,
+      <span class="k">"missed"</span>: 0, <span class="k">"age"</span>: 5210 }
+  ]
+}</pre>
+          <figcaption><span class="fig-no">Fig. 9</span>Example of the data sent. x, y, z are the position in the room coordinate system (mm), and vx, vy, vz are the velocity (mm/s). See <a href="tech.html#output">Technical details</a> for all fields.</figcaption>
+        </figure>
+      </article>
+
+      <!-- 07 -->
+      <article class="feature" id="f07">
+        <div class="feature-text">
+          <p class="feature-no">Feature 07</p>
+          <h3>Launcher for setup and startup</h3>
+          <p>Camera assignment, detection and tracking settings, recording and danger zones are all set up and started from one screen. Settings changed from their defaults are shown in color, so you can see at a glance what has been changed. A complete set of settings can be saved as a preset.</p>
+          <dl class="specs">
+            <div><dt>Camera assignment</dt><dd>Identified automatically by USB port</dd></div>
+            <div><dt>Settings</dt><dd>about 150 (each with a description)</dd></div>
+            <div><dt>During operation</dt><dd>Start, stop and schedule recording, change danger zones, filter logs</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 290" role="img" aria-label="Launcher screen layout: settings pages listed on the left, settings in the center, run panel on the right">
+              <rect x="10" y="10" width="540" height="270" class="ln fill-paper"/>
+              <path d="M10 34H550M132 34V280M400 34V280" class="ln"/>
+              <text x="22" y="27" class="t-jp t-sm t-ink">MVT-3D Launcher</text>
+              <g class="t-jp t-sm">
+                <text x="22" y="58">Cameras &amp; input</text>
+                <text x="22" y="84">Detection</text><text x="116" y="84" text-anchor="end" class="t-accent">2</text>
+                <text x="22" y="110">Multi-view assoc.</text>
+                <rect x="11" y="122" width="121" height="24" class="fill-accent"/><path d="M11 122V146" stroke="var(--accent)" stroke-width="3"/>
+                <text x="22" y="138" class="t-ink">3D tracking</text><text x="116" y="138" text-anchor="end" class="t-accent">2</text>
+                <text x="22" y="164">Face matching</text>
+                <text x="22" y="190">Output</text>
+                <text x="22" y="216">Recording</text>
+                <text x="22" y="242">Danger zones</text>
+              </g>
+              <g class="t-jp t-sm">
+                <text x="146" y="58">Tracking gate</text><rect x="300" y="46" width="86" height="18" class="ln-rule"/><text x="306" y="59" class="t-ink">1500 mm</text>
+                <rect x="133" y="70" width="267" height="26" class="fill-accent"/>
+                <text x="146" y="88" class="t-ink">New ID confirmation</text><rect x="300" y="76" width="86" height="18" class="ln-accent"/><text x="306" y="89" class="t-accent">1.5 s</text>
+                <text x="146" y="118">Inactive until deleted</text><rect x="300" y="106" width="86" height="18" class="ln-rule"/><text x="306" y="119" class="t-ink">30 s</text>
+                <rect x="133" y="130" width="267" height="26" class="fill-accent"/>
+                <text x="146" y="148" class="t-ink">Appearance retention</text><rect x="300" y="136" width="86" height="18" class="ln-accent"/><text x="306" y="149" class="t-accent">300 s</text>
+                <text x="146" y="178">Reuse ID numbers</text><rect x="300" y="166" width="86" height="18" class="ln-rule"/><text x="306" y="179" class="t-ink">ON</text>
+                <text x="146" y="208">Remove appearance mean</text><rect x="300" y="196" width="86" height="18" class="ln-rule"/><text x="306" y="209" class="t-ink">ON</text>
+                <text x="146" y="262" class="t-accent">Colored = changed from default</text>
+              </g>
+              <g class="t-jp t-sm">
+                <rect x="412" y="46" width="60" height="22" class="ln"/><text x="442" y="61" text-anchor="middle" class="t-ink">Start</text>
+                <rect x="478" y="46" width="60" height="22" class="ln-rule"/><text x="508" y="61" text-anchor="middle">Stop</text>
+                <text x="412" y="94" class="t-ink">Recording</text>
+                <rect x="412" y="102" width="126" height="22" class="ln-rule"/><text x="420" y="117">● Start recording</text>
+                <text x="412" y="150" class="t-ink">Danger zones</text>
+                <text x="412" y="170">No alarm</text>
+                <text x="412" y="204" class="t-ink">Log</text>
+              </g>
+              <path d="M412 216H530M412 228H506M412 240H522M412 252H498M412 264H516" class="ln-rule"/>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">Fig. 10</span>Launcher screen layout (schematic). Choose a settings page from the list on the left, and check the run, recording and alarm status in the panel on the right.</figcaption>
+        </figure>
+      </article>
+
+      <!-- 08 -->
+      <article class="feature" id="f08">
+        <div class="feature-text">
+          <p class="feature-no">Feature 08</p>
+          <h3>Camera calibration with a checkerboard</h3>
+          <p>Camera placement is found in 3 steps using a printed checkerboard: ① the lens characteristics of each camera, ② the relative positions of neighboring cameras, and ③ an optimization that adjusts everything at once. Calibration accuracy can be checked by the offset that remains when the cameras are chained around the full loop (loop-closure error).</p>
+          <dl class="specs">
+            <div><dt>Loop-closure error</dt><dd>0.49° / 38 mm (about 8° / 1.1 m with the previous method)</dd></div>
+            <div><dt>Reprojection error</dt><dd>RMS 1.05 px (after global optimization)</dd></div>
+            <div><dt>Calibration board</dt><dd>9×6 inner corners, 57 mm squares</dd></div>
+            <div><dt>Procedure</dt><dd>Guided tool: capture images by following the on-screen instructions</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 480 300" role="img" aria-label="Calibration setup: 6 cameras chained in neighboring pairs around a full loop, with the closure error checked between C1 and C6">
+              <path d="M70 240L240 250L410 240L410 60L240 50L70 60" class="ln"/>
+              <path d="M70 60L70 240" class="ln-accent dash"/>
+              <g class="fill-ink">
+                <rect x="65" y="235" width="10" height="10"/><rect x="235" y="245" width="10" height="10"/><rect x="405" y="235" width="10" height="10"/>
+                <rect x="405" y="55" width="10" height="10"/><rect x="235" y="45" width="10" height="10"/><rect x="65" y="55" width="10" height="10"/>
+              </g>
+              <rect x="400" y="230" width="20" height="20" class="ln"/>
+              <g class="t-ink">
+                <text x="56" y="262" text-anchor="end">C1</text><text x="240" y="276" text-anchor="middle">C2</text><text x="424" y="262">C3</text>
+                <text x="424" y="56">C4</text><text x="240" y="36" text-anchor="middle">C5</text><text x="56" y="56" text-anchor="end">C6</text>
+              </g>
+              <text x="424" y="278" class="t-jp t-sm">Ref.</text>
+              <g class="t-sm">
+                <text x="155" y="262" text-anchor="middle">1.22 px</text>
+                <text x="325" y="262" text-anchor="middle">1.12 px</text>
+                <text x="400" y="154" text-anchor="end">0.97 px</text>
+                <text x="325" y="44" text-anchor="middle">0.95 px</text>
+                <text x="155" y="44" text-anchor="middle">0.86 px</text>
+              </g>
+              <text x="84" y="142" class="t-jp t-sm t-accent">Loop-closure check</text>
+              <text x="84" y="160" class="t-accent">0.49° / 38 mm</text>
+              <text x="240" y="154" class="t-jp t-sm" text-anchor="middle">After global opt.</text>
+              <text x="240" y="172" class="t-sm" text-anchor="middle">RMS 1.05 px</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">Fig. 11</span>Calibration setup in the test environment. Pairs of neighboring cameras (solid lines; the numbers are each pair's reprojection error) are chained around the full loop, and accuracy is checked by the offset between C1 and C6. C3 is the reference, and the floor plane and axes are set from the positions of all cameras.</figcaption>
+        </figure>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 05 performance ───────── -->
+<section class="section alt" id="performance">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">06</span><h2>Performance (measured)</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">All values were measured in the test environment. The measurement conditions are listed next to each value.</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">Item</th><th scope="col" class="n">Value</th><th scope="col">Conditions</th></tr></thead>
+          <tbody>
+            <tr class="em"><th scope="row">3D position accuracy</th><td class="n">about 50 mm</td><td class="cond">Measured in the test environment against positions measured with a 2D LiDAR (laser scanner) and a laser distance meter</td></tr>
+            <tr><th scope="row">3D result update rate</th><td class="n">11.6 per second</td><td class="cond">5 people, 6 cameras at 1920×1080, inference input 960 px, average over 3,549 frames</td></tr>
+            <tr><th scope="row">Latency from capture to 3D output</th><td class="n">mean 351 ms<br>P95 455 ms</td><td class="cond">Same as above</td></tr>
+            <tr><th scope="row">ID consistency (IDF1)</th><td class="n">0.85</td><td class="cond">5 people, average of 3 annotated segments. Fixed configuration for evaluation※</td></tr>
+            <tr><th scope="row">Tracking accuracy (MOTA)</th><td class="n">0.89</td><td class="cond">Same as above</td></tr>
+            <tr><th scope="row">ID switches</th><td class="n">6.7</td><td class="cond">Per 1,000 frames, same as above</td></tr>
+            <tr><th scope="row">Number of IDs assigned</th><td class="n">5.0</td><td class="cond">For 5 people actually present (no extra IDs)</td></tr>
+            <tr><th scope="row">Calibration loop-closure error</th><td class="n">0.49° / 38 mm</td><td class="cond">Offset when the 6 cameras are chained around the full loop</td></tr>
+            <tr><th scope="row">GPU memory usage</th><td class="n">0.83 GiB</td><td class="cond">Peak, RTX 5070 Ti (16 GB)</td></tr>
+          </tbody>
+          <caption>※ For reproducibility, the evaluation was run with some newer features disabled (such as the ID retention mechanisms added in or after October 2026). With the high-accuracy setting (inference input 1280 px), the update rate drops by about 25 %.</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 07 compare ───────── -->
+<section class="section wide" id="compare">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">07</span><h2>Comparison with other methods</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">There are several ways to know where people are. The main strength of MVT-3D, a multi-view camera system, is that it meets three needs at once: nothing to wear, 3D position (including height) and posture, and IDs that hold through occlusion and crossings.</p>
+      <div class="table-scroll">
+        <table class="data compare">
+          <thead><tr>
+            <th scope="col">Item</th>
+            <th scope="col" class="col-us">MVT-3D<br><small>Multi-view cameras</small></th>
+            <th scope="col">Tags<br><small>UWB, beacons</small></th>
+            <th scope="col">AI camera<br><small>single</small></th>
+            <th scope="col">LiDAR<br><small>2D scan</small></th>
+            <th scope="col">Motion capture<br><small>marker-based</small></th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row">Worn by people</th>
+              <td class="col-us"><b class="mk">◎</b><span>Nothing</span></td>
+              <td><b class="mk">×</b><span>A tag for everyone</span></td>
+              <td><b class="mk">◎</b><span>Nothing</span></td>
+              <td><b class="mk">◎</b><span>Nothing</span></td>
+              <td><b class="mk">×</b><span>Suit and markers required</span></td></tr>
+            <tr><th scope="row">3D position</th>
+              <td class="col-us"><b class="mk">◎</b><span>3D including height</span></td>
+              <td><b class="mk">○</b><span>Mainly floor position</span></td>
+              <td><b class="mk">△</b><span>Floor position estimated</span></td>
+              <td><b class="mk">△</b><span>2D in the scan plane</span></td>
+              <td><b class="mk">◎</b><span>3D</span></td></tr>
+            <tr><th scope="row">Posture (skeleton)</th>
+              <td class="col-us"><b class="mk">◎</b><span>3D skeleton, 17 joints</span></td>
+              <td><b class="mk">×</b><span>Not available</span></td>
+              <td><b class="mk">○</b><span>2D skeleton in the image</span></td>
+              <td><b class="mk">×</b><span>Not available</span></td>
+              <td><b class="mk">◎</b><span>High accuracy</span></td></tr>
+            <tr><th scope="row">Occlusion by objects or people</th>
+              <td class="col-us"><b class="mk">◎</b><span>6 views cover for each other</span></td>
+              <td><b class="mk">○</b><span>Errors near metal</span></td>
+              <td><b class="mk">×</b><span>Lost when hidden</span></td>
+              <td><b class="mk">△</b><span>Cannot see behind nearer people</span></td>
+              <td><b class="mk">○</b><span>Many cameras cover gaps</span></td></tr>
+            <tr><th scope="row">IDs through crossings and similar clothing</th>
+              <td class="col-us"><b class="mk">◎</b><span>Uses position, track numbers, appearance and face</span></td>
+              <td><b class="mk">◎</b><span>Unique to each tag</span></td>
+              <td><b class="mk">×</b><span>Swapped easily</span></td>
+              <td><b class="mk">×</b><span>Shape alone cannot tell people apart</span></td>
+              <td><b class="mk">○</b><span>Told apart by marker layout</span></td></tr>
+            <tr><th scope="row">Position accuracy</th>
+              <td class="col-us"><b class="mk">○</b><span>about 50 mm</span></td>
+              <td><b class="mk">△</b><span>about 10–30 cm</span></td>
+              <td><b class="mk">△</b><span>Drops with distance</span></td>
+              <td><b class="mk">○</b><span>A few cm</span></td>
+              <td><b class="mk">◎</b><span>1 mm or less</span></td></tr>
+            <tr><th scope="row">When the number of people grows</th>
+              <td class="col-us"><b class="mk">◎</b><span>No extra work</span></td>
+              <td><b class="mk">△</b><span>A tag to hand out and charge per person</span></td>
+              <td><b class="mk">△</b><span>More overlap, more dropouts</span></td>
+              <td><b class="mk">△</b><span>More overlap, more dropouts</span></td>
+              <td><b class="mk">×</b><span>Only the people being measured</span></td></tr>
+            <tr><th scope="row">Day-to-day operation</th>
+              <td class="col-us"><b class="mk">◎</b><span>Work as usual</span></td>
+              <td><b class="mk">△</b><span>Forgotten tags, dead batteries</span></td>
+              <td><b class="mk">◎</b><span>Work as usual</span></td>
+              <td><b class="mk">◎</b><span>Work as usual</span></td>
+              <td><b class="mk">×</b><span>Dedicated environment and preparation needed</span></td></tr>
+            <tr><th scope="row">Handling of video</th>
+              <td class="col-us"><b class="mk">○</b><span>Processed in the PC; only coordinates go out</span></td>
+              <td><b class="mk">◎</b><span>No video</span></td>
+              <td><b class="mk">△</b><span>Some products send video to the cloud</span></td>
+              <td><b class="mk">◎</b><span>No video</span></td>
+              <td><b class="mk">○</b><span>Measurement video only</span></td></tr>
+          </tbody>
+          <caption>◎ Excellent, ○ Good, △ Possible under some conditions, × Not suitable. Ratings for the other methods are based on the features of typical products and differ from product to product.</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 06 scenes ───────── -->
+<section class="section" id="scenes">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">08</span><h2>Use cases</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">"Verified in a similar setup" means operation has been confirmed under conditions close to those of the test recordings. "Expected use" means a use that we believe the current features can support.</p>
+      <ul class="scenes">
+        <li>
+          <div class="scene-head"><h3>Safety management in manufacturing</h3><span class="status assumed">Expected use</span></div>
+          <p>Set danger zones around machine tools and robots and get an alert as soon as someone enters. Height ranges can be set too, so work areas on the floor and on raised platforms can be handled separately.</p>
+          <ul class="uses"><li>3D position tracking</li><li>Danger zones</li><li>UDP integration</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>Movement analysis in factories and warehouses</h3><span class="status assumed">Expected use</span></div>
+          <p>Records the routes workers take and where they stay and for how long. The data helps when deciding on layout changes or reviewing work procedures.</p>
+          <ul class="uses"><li>3D position tracking</li><li>CSV output</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>Behavior measurement in research facilities</h3><span class="status verified">Verified in a similar setup</span></div>
+          <p>Positions and skeletons of several people and synchronized video from 6 cameras can be recorded at the same time. After an experiment, the same video can be processed again to compare conditions.</p>
+          <ul class="uses"><li>Synchronized recording</li><li>3D skeleton</li><li>Reprocessing recordings</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>Occupancy in offices and classrooms</h3><span class="status verified">Verified in a similar setup</span></div>
+          <p>ID retention and correction by face matching have been confirmed in a room with 17 seated people. Useful for understanding seat usage and how long people stay.</p>
+          <ul class="uses"><li>3D position tracking</li><li>Face matching</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>Working alongside robots and AGVs</h3><span class="status assumed">Expected use</span></div>
+          <p>Send people's positions and velocities to the robot over UDP, and use them to decide when to slow down or stop as people approach.</p>
+          <ul class="uses"><li>3D position tracking</li><li>UDP integration</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>Visitor analysis in stores and exhibitions</h3><span class="status assumed">Expected use</span></div>
+          <p>Shows how visitors move and where people gather. The system can also run with face matching turned off, handling only positions and IDs.</p>
+          <ul class="uses"><li>3D position tracking</li><li>CSV output</li></ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 07 roadmap ───────── -->
+<section class="section" id="roadmap">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">09</span><h2>Roadmap</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">Building on 3D skeletons and position data with IDs, we are considering the following features and applications.</p>
+      <div class="table-scroll">
+        <table class="data wide">
+          <thead><tr><th scope="col">Item</th><th scope="col">Description</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Windows version</th><td>We will develop a version that runs on Windows, making adoption easier at sites that are not set up to operate Linux systems.</td><td><span class="status dev">Planned</span></td></tr>
+            <tr><th scope="row">Integration with external equipment</th><td>Output to PLCs, signal towers, OPC UA and other systems, prepared to match the equipment on site.</td><td><span class="status custom">Custom</span></td></tr>
+            <tr><th scope="row">Fall and abnormal posture detection</th><td>Detect postures such as falling down or crouching from the 3D skeleton, and send alerts.</td><td><span class="status study">Under study</span></td></tr>
+            <tr><th scope="row">Work posture assessment</th><td>Quantify forward-bending angles and how the arms are raised, and automate ergonomic assessments such as REBA and RULA.</td><td><span class="status idea">Concept</span></td></tr>
+            <tr><th scope="row">Quantifying expert movements</th><td>Compare the movements of experienced and less experienced workers in the same coordinate system and show the differences, to help pass on skills.</td><td><span class="status idea">Concept</span></td></tr>
+            <tr><th scope="row">Digital twin integration</th><td>Stream positions and skeletons to Unity and Unreal Engine. Connection to factory systems via MQTT and OPC UA is also being considered.</td><td><span class="status study">Under study</span></td></tr>
+            <tr><th scope="row">Larger spaces and more people</th><td>Space size and number of people are configured to your needs by adding cameras and distributing processing across several PCs. Support for network cameras with PoE and PTP synchronization is also in progress.</td><td><span class="status custom">Custom</span></td></tr>
+            <tr><th scope="row">Porting to compact devices</th><td>Run on compact devices such as NVIDIA Jetson to reduce the equipment needed for installation.</td><td><span class="status idea">Concept</span></td></tr>
+            <tr><th scope="row">LiDAR integration</th><td>Combine with range data from a 2D LiDAR to cover dark areas and areas with many blind spots.</td><td><span class="status prototype">Prototype</span></td></tr>
+            <tr><th scope="row">Environmental sensor integration</th><td>Combine CO2, temperature, humidity, dust and other readings with people's positions, so you can see together how many people are where and what the air is like.</td><td><span class="status prototype">Prototype</span></td></tr>
+            <tr><th scope="row">Care and rehabilitation</th><td>Apply to monitoring and to gait analysis, such as stride length and walking speed.</td><td><span class="status idea">Concept</span></td></tr>
+            <tr><th scope="row">Skeleton-only recording mode</th><td>Save only coordinates and skeletons, without keeping any video. Intended for places where privacy needs particular care.</td><td><span class="status idea">Concept</span></td></tr>
+          </tbody>
+          <caption>Planned: development is planned. Custom: provided on request. Prototype: some parts, such as sensor reading, have been prototyped. Under study: the approach is being studied. Concept: at the idea stage.</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 08 specs ───────── -->
+<section class="section alt" id="specs">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">10</span><h2>System requirements</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">This is the configuration used for testing. The performance required depends on the number of cameras and the size of the space.</p>
+      <div class="table-scroll">
+        <table class="data">
+          <tbody>
+            <tr><th scope="row">OS</th><td>Ubuntu 22.04 LTS (Windows version planned)</td></tr>
+            <tr><th scope="row">Middleware</th><td>ROS 2 Humble</td></tr>
+            <tr><th scope="row">CPU</th><td>Intel Core Ultra 7 265K or equivalent, or higher</td></tr>
+            <tr><th scope="row">GPU</th><td>NVIDIA GeForce RTX 5070 Ti (16 GB) or equivalent, or higher</td></tr>
+            <tr><th scope="row">Memory</th><td>32 GB or more</td></tr>
+            <tr><th scope="row">Cameras</th><td>6 USB cameras (1920×1080, 30 fps). Tested model: Arducam B0459</td></tr>
+            <tr><th scope="row">Installation</th><td>On the walls at a height of 2.5–2.7 m, placed so that every point in the room is seen by 2 or more cameras</td></tr>
+            <tr><th scope="row">Calibration target</th><td>Checkerboard (9×6 inner corners, 57 mm squares)</td></tr>
+            <tr><th scope="row">Coverage</th><td>The test environment is a room of about 9.3 × 9.3 m, 3 m high. The size is configured to your needs</td></tr>
+            <tr><th scope="row">Number of people</th><td>Up to 17 people in the room in the test environment. The number of people is configured to your needs</td></tr>
+            <tr><th scope="row">Output</th><td>UDP (JSON), CSV, ROS 2 topics, synchronized recording (MP4). Output to PLCs, signal towers, OPC UA and other systems is available on request</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 11 privacy ───────── -->
+<section class="section" id="privacy">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">11</span><h2>Data and privacy</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">As a system that handles people on camera, MVT-3D treats video and face data according to the following policy.</p>
+      <dl class="policy">
+        <div><dt>Video</dt><dd>All video is processed on the PC on site and is never sent to external servers or the cloud. Video is saved to files only when recording is started.</dd></div>
+        <div><dt>External output</dt><dd>Numerical values only, such as ID, position and velocity. No video, face images or face features.</dd></div>
+        <div><dt>Face features</dt><dd>Face matching uses only 512 numbers (features) computed from the face image. Face images themselves are not saved (a save function for tuning is disabled by default).</dd></div>
+        <div><dt>Where and how long data is kept</dt><dd>Features are kept only in the PC's memory and are never written to files. There are up to 3 per person, and they are deleted automatically about 5 minutes after the person leaves. Everything is erased when the system is stopped.</dd></div>
+        <div><dt>Running without face matching</dt><dd>A single setting turns face matching off completely. In that case, no face detection is performed at all. IDs are then maintained by position, each camera's track numbers and appearance.</dd></div>
+        <div><dt>IDs and personal information</dt><dd>IDs are numbers and are not linked to names or any other personal information.</dd></div>
+      </dl>
+      <p class="policy-note">If you use face matching, please operate it in line with your company's rules and the applicable laws, for example by informing the people concerned and obtaining their consent.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 09 flow ───────── -->
+<section class="section" id="flow">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">12</span><h2>Deployment process</h2></header>
+    <div class="sec-body">
+      <ol class="steps">
+        <li>
+          <h3>Consultation and site survey</h3>
+          <p>We confirm your goals, the area and number of people to measure, and where cameras can be mounted. If drawings or photos are available, we plan the camera placement in advance.</p>
+        </li>
+        <li>
+          <h3>PoC (proof of concept)</h3>
+          <p>We install cameras temporarily at a site of your choice and check position accuracy, ID retention, alarm behavior and more in the real environment. The duration and configuration are decided together with you.</p>
+        </li>
+        <li>
+          <h3>Installation and calibration</h3>
+          <p>The cameras are mounted so that a person anywhere in the room is seen by 2 or more of them, and the camera characteristics and relative positions are found with a checkerboard. Accuracy is checked by the loop-closure error.</p>
+        </li>
+        <li>
+          <h3>Start of operation and tuning</h3>
+          <p>The system is started from the launcher, and the settings are tuned to the number of people and the room. Danger zones and output destinations are also set at this stage.</p>
+        </li>
+      </ol>
+      <div class="offer">
+        <div>
+          <h3>Offering and pricing</h3>
+          <p>We propose a configuration including cameras and a PC, tailored to your site. The size of the measured space, the number of people and integration with external equipment (PLCs, signal towers, OPC UA, etc.) are also handled according to your needs.</p>
+        </div>
+        <p class="offer-price">Please contact us for pricing</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 10 faq ───────── -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">13</span><h2>Frequently asked questions</h2></header>
+    <div class="sec-body">
+      <div class="faq">
+        <details>
+          <summary>Is video sent outside the site?</summary>
+          <div class="answer"><p>No. All video processing is done in the PC. Only IDs and coordinates (and velocity if needed) are output externally. For how face data is handled, see <a href="#privacy">Data and privacy</a>.</p></div>
+        </details>
+        <details>
+          <summary>How many people can it track?</summary>
+          <div class="answer"><p>In testing, operation has been confirmed in a room with 17 people present. The number of people and the size of the space are configured to your needs, including the number and placement of cameras. Where people are packed as closely as about 0.5 m apart, the placement and settings are adjusted to handle it.</p></div>
+        </details>
+        <details>
+          <summary>Can the number of cameras be changed?</summary>
+          <div class="answer"><p>The tested configuration uses 6 cameras. The number and placement of cameras are worked out on request to suit the size and shape of the space and the number of people. A 3D position can be computed when a person is visible to 2 or more cameras.</p></div>
+        </details>
+        <details>
+          <summary>Does it work outdoors or in the dark?</summary>
+          <div class="answer"><p>So far it has only been tested indoors under normal lighting. Operation outdoors or in dark places has not been verified.</p></div>
+        </details>
+        <details>
+          <summary>How accurate is the position?</summary>
+          <div class="answer"><p>The 3D position accuracy in the test environment is about 50 mm. This value was obtained by comparison against positions measured with a 2D LiDAR (laser scanner) and a laser distance meter. The camera calibration error, measured as loop closure, is 0.49° / 38 mm.</p></div>
+        </details>
+        <details>
+          <summary>How long does it take from when a person enters a danger zone until the alarm sounds?</summary>
+          <div class="answer"><p>About 0.55 seconds. It takes about 0.35 seconds from capture to the 3D position, plus 0.2 seconds of confirmation time to prevent false alarms near the boundary. The confirmation time can be changed to suit the application.</p></div>
+        </details>
+        <details>
+          <summary>Can it be used as a safety device, for example to stop machines?</summary>
+          <div class="answer"><p>MVT-3D does not replace safety devices; it is intended for use as a supplementary monitor. Output to PLCs, signal towers, OPC UA and other systems is available on request.</p></div>
+        </details>
+        <details>
+          <summary>Does it run on Windows?</summary>
+          <div class="answer"><p>It currently runs on Ubuntu (Linux). A Windows version is planned.</p></div>
+        </details>
+        <details>
+          <summary>What does it cost? Can we try it first?</summary>
+          <div class="answer"><p>The configuration depends on the size of the space, the number of people and the features you need, so we provide individual quotes. Please contact us for pricing. We are also happy to discuss a PoC (proof of concept) to try the system at your actual site.</p></div>
+        </details>
+        <details>
+          <summary>Can we use our own cameras?</summary>
+          <div class="answer"><p>Cameras that can deliver 1920×1080 video over USB (UVC) may work. Support for network cameras is a future task.</p></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 11 contact ───────── -->
+<section class="section alt" id="contact">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">14</span><h2>Contact</h2></header>
+    <div class="sec-body">
+      <p>For demo requests, deployment inquiries or technical questions, please send us an email.</p>
+      <!-- TODO: 実際の連絡先に差し替える -->
+      <a class="contact-mail" href="mailto:contact@example.com">contact@example.com</a>
+      <p>It helps us reply quickly if you include the following:</p>
+      <ul class="contact-list">
+        <li>Your name and organization</li>
+        <li>Where you want to use it (room size, ceiling height) and the approximate number of people</li>
+        <li>What you want to know (positions, movement paths, posture, entry detection, etc.)</li>
+        <li>Whether you would like a PoC (proof of concept)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© 2026 MVT-3D · <a href="tech.html">Technical details</a> · <a href="#privacy">Data and privacy</a> · <a href="#contact">Contact</a></p>
+    <p>The 3D data and figures on this page were created only from skeletons and coordinates reconstructed from test recordings. They contain no video that could identify individuals.</p>
+  </div>
+</footer>
+
+</body>
+</html>

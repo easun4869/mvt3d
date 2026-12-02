@@ -9,14 +9,23 @@
 纯静态站点：没有构建步骤，改完文件 push 到 `main` 即自动发布（GitHub Pages，Deploy from branch `main` / `(root)`）。
 
 ```
-index.html            产品页（日语）
-tech.html             技术详细页
-404.html
-assets/css/site.css   全站样式（颜色等设计变量在开头的 :root）
-assets/js/replay.js   首屏 3D 回放查看器（three.js r160，已本地化在 assets/vendor/three/）
-data/                 回放数据：replay.json（元数据）、replay.bin（逐帧骨骼/轨迹）、room.bin（房间点云）
-img/                  图：camera-layout / trajectories / gait-strip 由导出脚本生成；og.png 为分享图
+index.html, tech.html          日语（默认语言，站点根目录）
+en/index.html, en/tech.html    英语
+zh/index.html, zh/tech.html    简体中文
+404.html                       三种语言合一；用 /mvt3d/ 绝对路径（GitHub Pages 对任意层级的缺失地址都返回它）
+assets/css/site.css            全站样式（颜色等设计变量在开头的 :root；各语言字体用 html:lang(en/zh) 覆盖）
+assets/js/site.js              页头：导航放不下时收成「菜单」按钮；语言切换时保留当前 #章节
+assets/js/replay.js            首屏 3D 回放查看器（three.js r160，已本地化在 assets/vendor/three/）；运行时文字按 <html lang> 取 STR 表
+data/                          回放数据：replay.json（元数据）、replay.bin（逐帧骨骼/轨迹）、room.bin（房间点云）——三种语言共用
+img/                           导出脚本生成的图，每张有 x.svg（日）/ x.en.svg / x.zh.svg；og.png 为分享图
 ```
+
+### 多语言
+
+- 三种语言是三套独立的静态 HTML，结构（元素、id、class）完全相同，只有文字不同。**改内容时三个版本都要改**；各章节 id 相同，语言切换会跳到同一章节。
+- en/、zh/ 下的页面引用共享文件时用 `../assets/`、`../data/`、`../img/`，图用对应语言的 `.en.svg` / `.zh.svg`。
+- 页头语言切换（`.lang-switch`）里当前语言的链接带 `aria-current="true"`；`<head>` 里的 `hreflang` alternate 链接三种语言相同。
+- 手机端的表格堆叠、横向滑动提示等按章节 id 写在 site.css 末尾的 `@media (max-width: 760px)` 里，三种语言共用。
 
 ### 本地预览
 
@@ -29,7 +38,7 @@ cd ~/mvt3d-site && python3 -m http.server 8000
 
 ### 重新生成数据和图
 
-`data/` 和 `img/` 里的三张 SVG 由 ROS 仓库里的 `src/my_python_pkg/tools/website/export_site_data.py` 生成（不需要 ROS/GPU）：
+`data/` 和 `img/` 里的 SVG（含 .en / .zh 版本）由 ROS 仓库里的 `src/my_python_pkg/tools/website/export_site_data.py` 生成（不需要 ROS/GPU）：
 
 ```bash
 cd ~/ros2_ws && .venv/bin/python src/my_python_pkg/tools/website/export_site_data.py --out ~/mvt3d-site

@@ -11,6 +11,26 @@ const TRAIL_FRAMES = 45;       // 3 s at 15 Hz
 const ALARM = '#e0554b';
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// UI strings follow <html lang>. Static labels (buttons, hint) live in the HTML; these are the ones built at runtime.
+const STR = {
+  ja: {
+    play: '再生', stop: '停止', stopLabel: '再生を停止',
+    jump: (t, a, b) => `${t} 秒付近、ID ${a} と ID ${b} のすれ違いへ移動`,
+    intrusion: '侵入検知', zone: 'デモエリア',
+  },
+  en: {
+    play: 'Play', stop: 'Pause', stopLabel: 'Pause playback',
+    jump: (t, a, b) => `Jump to the crossing of ID ${a} and ID ${b} at about ${t} s`,
+    intrusion: 'INTRUSION', zone: 'Demo zone',
+  },
+  zh: {
+    play: '播放', stop: '暂停', stopLabel: '暂停播放',
+    jump: (t, a, b) => `跳转到约 ${t} 秒处 ID ${a} 与 ID ${b} 的交叉`,
+    intrusion: '检测到闯入', zone: '演示区域',
+  },
+};
+const T = STR[(document.documentElement.lang || 'ja').slice(0, 2).toLowerCase()] || STR.ja;
+
 function parseFrames(buf, n) {
   const dv = new DataView(buf);
   const frames = [];
@@ -268,7 +288,7 @@ class Replay {
       const mm = String(Math.floor(ev.t / 60)).padStart(2, '0');
       const ss = String(Math.floor(ev.t % 60)).padStart(2, '0');
       b.textContent = `${mm}:${ss}  ID ${ev.ids[0]} × ID ${ev.ids[1]}`;
-      b.setAttribute('aria-label', `${Math.round(ev.t)} 秒付近、ID ${ev.ids[0]} と ID ${ev.ids[1]} のすれ違いへ移動`);
+      b.setAttribute('aria-label', T.jump(Math.round(ev.t), ev.ids[0], ev.ids[1]));
       b.addEventListener('click', () => {
         this.t = Math.max(0, ev.t - 2);
         this.playing = true;
@@ -281,8 +301,8 @@ class Replay {
   }
 
   updateButtons() {
-    this.btnPlay.textContent = this.playing ? '停止' : '再生';
-    this.btnPlay.setAttribute('aria-label', this.playing ? '再生を停止' : '再生');
+    this.btnPlay.textContent = this.playing ? T.stop : T.play;
+    this.btnPlay.setAttribute('aria-label', this.playing ? T.stopLabel : T.play);
     this.btnView.setAttribute('aria-pressed', String(this.topView));
     this.btnSkel.setAttribute('aria-pressed', String(this.showSkel));
     this.btnZone.setAttribute('aria-pressed', String(this.showZone));
@@ -469,7 +489,7 @@ class Replay {
     }
     if (this.showZone && intruders.length) {
       this.alert.hidden = false;
-      this.alert.textContent = `侵入検知  ${intruders.map((g) => 'ID ' + g).join(' · ')}`;
+      this.alert.textContent = `${T.intrusion}  ${intruders.map((g) => 'ID ' + g).join(' · ')}`;
     } else {
       this.alert.hidden = true;
     }
@@ -498,7 +518,10 @@ class Replay {
       ctx.fillText(text, x + dx * s, y + dy * s);
     };
     for (const c of this.camLabels) put(c.p, c.name, '#7f8a99', 7, -6);
-    if (this.showZone && this.zoneLabel) put(this.zoneLabel, 'デモエリア Z 0–1.2 m', ALARM, 4, -6);
+    if (this.showZone && this.zoneLabel) {
+      const z = this.meta.zone.z;
+      put(this.zoneLabel, `${T.zone} Z ${z[0] / 1000}–${z[1] / 1000} m`, ALARM, 4, -6);
+    }
     for (const it of this.labelItems) put(it.p, it.text, it.color, 8, -8);
 
     // around a crossing: dashed line between the two people + live horizontal distance

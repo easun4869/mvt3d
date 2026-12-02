@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>技术详情｜MVT-3D</title>
+<meta name="description" content="MVT-3D 的处理流程、各阶段算法、输出规格、评估结果和已知限制。">
+<meta property="og:title" content="技术详情｜MVT-3D">
+<meta property="og:image" content="https://easun4869.github.io/mvt3d/img/og.zh.png">
+<meta property="og:locale" content="zh_CN">
+<link rel="canonical" href="https://easun4869.github.io/mvt3d/zh/tech.html">
+<link rel="alternate" hreflang="ja" href="https://easun4869.github.io/mvt3d/tech.html">
+<link rel="alternate" hreflang="en" href="https://easun4869.github.io/mvt3d/en/tech.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://easun4869.github.io/mvt3d/zh/tech.html">
+<link rel="alternate" hreflang="x-default" href="https://easun4869.github.io/mvt3d/tech.html">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="brand-name">MVT-3D</span></a>
+    <nav class="site-nav" id="site-nav" aria-label="网站导航">
+      <ul>
+        <li><a href="./#benefits">特点</a></li>
+        <li><a href="./#features">功能</a></li>
+        <li><a href="./#scenes">应用场景</a></li>
+        <li><a href="./#roadmap">未来规划</a></li>
+        <li><a href="./#specs">规格</a></li>
+        <li><a href="./#flow">导入流程</a></li>
+        <li><a href="tech.html" aria-current="page">技术详情</a></li>
+        <li><a class="nav-contact" href="./#contact">联系我们</a></li>
+      </ul>
+    </nav>
+    <nav class="lang-switch" aria-label="语言 / Language">
+      <a href="../tech.html" hreflang="ja" lang="ja" aria-label="日本語"><span class="l-full">日本語</span><span class="l-short">JA</span></a>
+      <a href="../en/tech.html" hreflang="en" lang="en" aria-label="English"><span class="l-full">English</span><span class="l-short">EN</span></a>
+      <a href="tech.html" hreflang="zh-Hans" lang="zh-Hans" aria-label="简体中文" aria-current="true"><span class="l-full">简体中文</span><span class="l-short">中文</span></a>
+    </nav>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-icon" aria-hidden="true"></span>菜单</button>
+  </div>
+</header>
+<script src="../assets/js/site.js"></script>
+
+<main>
+
+<section class="page-title">
+  <div class="wrap">
+    <p class="hero-kicker">MVT-3D</p>
+    <h1>技术详情</h1>
+    <p>本页汇总处理流程、各阶段算法、输出规格、评估结果和已知限制。除特别说明外，数值均为验证环境（6 台相机、约 9.3 m 见方的室内）中的实测值。</p>
+  </div>
+</section>
+
+<section class="section" id="contents">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">目录</span><h2>内容</h2></header>
+    <div class="sec-body">
+      <ol class="toc">
+        <li><a href="#pipeline">处理流程与处理时间</a></li>
+        <li><a href="#detection">2D 骨骼检测与相机内跟踪</a></li>
+        <li><a href="#association">多视角关联与三角测量</a></li>
+        <li><a href="#tracking">3D 跟踪与全局 ID</a></li>
+        <li><a href="#face">通过人脸比对修正 ID</a></li>
+        <li><a href="#skeleton">3D 骨骼</a></li>
+        <li><a href="#calibration">相机标定</a></li>
+        <li><a href="#zone-rec">危险区域判定与同步录制</a></li>
+        <li><a href="#output">输出规格</a></li>
+        <li><a href="#evaluation">评估结果</a></li>
+        <li><a href="#limits">已知限制</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- T1 -->
+<section class="section" id="pipeline">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T1</span><h2>处理流程与<wbr>处理时间</h2></header>
+    <div class="sec-body prose">
+      <p>处理分为若干个独立的 ROS 2 进程（节点），通过话题传递数据。可视化和记录位于接收跟踪结果的一侧，停掉它们也不影响跟踪。</p>
+      <figure class="fig-block">
+        <div class="fig-frame">
+          <svg class="dg" viewBox="0 0 560 470" role="img" aria-label="节点结构图">
+            <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink)"/></marker></defs>
+            <g class="ln fill-paper">
+              <rect x="150" y="10" width="260" height="46"/>
+              <rect x="150" y="100" width="260" height="46"/>
+              <rect x="150" y="190" width="260" height="46"/>
+              <rect x="150" y="280" width="260" height="46"/>
+              <rect x="10" y="390" width="124" height="46"/>
+              <rect x="148" y="390" width="124" height="46"/>
+              <rect x="286" y="390" width="124" height="46"/>
+              <rect x="424" y="390" width="124" height="46"/>
+            </g>
+            <g class="t-ink" text-anchor="middle">
+              <text x="280" y="28">camera_node</text>
+              <text x="280" y="118">detection_node</text>
+              <text x="280" y="208">associator_node</text>
+              <text x="280" y="298">tracker3d_node</text>
+              <text x="72" y="408">viz_client</text>
+              <text x="210" y="408">csv_logger</text>
+              <text x="348" y="408">gid_broadcast</text>
+              <text x="486" y="408">danger_zone</text>
+            </g>
+            <g class="t-jp t-sm" text-anchor="middle">
+              <text x="280" y="47">拍摄、JPEG 编码、同步录制</text>
+              <text x="280" y="137">去畸变、2D 骨骼、ReID、相机内跟踪、人脸</text>
+              <text x="280" y="227">多视角关联、三角测量</text>
+              <text x="280" y="317">3D 跟踪、全局 ID、人脸比对修正</text>
+              <text x="72" y="427">3D 显示、骨骼</text>
+              <text x="210" y="427">CSV 记录</text>
+              <text x="348" y="427">UDP 发送</text>
+              <text x="486" y="427">闯入判定、报警</text>
+            </g>
+            <g class="ln" marker-end="url(#ar)">
+              <path d="M280 56V98"/><path d="M280 146V188"/><path d="M280 236V278"/>
+              <path d="M280 326V350H72V388"/><path d="M210 350V388"/><path d="M348 350V388"/><path d="M486 350V388"/>
+            </g>
+            <g class="t-sm t-accent">
+              <text x="288" y="82">/cam{0..5}/image_raw/compressed</text>
+              <text x="288" y="172">/cam{0..5}/detections</text>
+              <text x="288" y="262">/multicam/matches</text>
+              <text x="288" y="344">/multicam/tracked_persons</text>
+            </g>
+            <path d="M410 303H470V123H412" class="ln-sub dash" marker-end="url(#ar)"/>
+            <text x="476" y="208" class="t-jp t-sm">人脸抓拍</text>
+            <text x="476" y="224" class="t-jp t-sm">时机</text>
+            <text x="10" y="462" class="t-jp t-sm">下排 4 个节点只接收结果，不需要的节点不启动。</text>
+          </svg>
+        </div>
+        <figcaption><span class="fig-no">图 T1</span>节点与话题的结构。虚线是根据 ID 状态把人脸抓拍时机反馈给检测端的路径。</figcaption>
+      </figure>
+
+      <h3>各阶段处理时间</h3>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">阶段</th><th scope="col" class="n">平均</th><th scope="col">备注</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">采集、解码</th><td class="n">79 ms</td><td class="cond">1080p × 6 张</td></tr>
+            <tr><th scope="row">JPEG 编码</th><td class="n">67 ms</td><td class="cond">用于进程间传输</td></tr>
+            <tr><th scope="row">畸变校正</th><td class="n">9.8 ms</td><td class="cond">6 张，用预先计算的映射表变换</td></tr>
+            <tr><th scope="row">2D 骨骼检测</th><td class="n">38.7 ms</td><td class="cond">YOLOv8x-pose，6 张一次性推理（每张 6.5 ms）</td></tr>
+            <tr><th scope="row">外观特征（ReID）</th><td class="n">15.0 ms</td><td class="cond">OSNet，全部相机一次性计算</td></tr>
+            <tr><th scope="row">相机内跟踪</th><td class="n">8.6 ms</td><td class="cond">6 台合计</td></tr>
+            <tr><th scope="row">多视角关联</th><td class="n">4.3 ms</td><td class="cond"></td></tr>
+            <tr><th scope="row">三角测量</th><td class="n">1.9 ms</td><td class="cond">DLT，每帧 106 次</td></tr>
+            <tr><th scope="row">3D 跟踪</th><td class="n">0.6 ms</td><td class="cond"></td></tr>
+            <tr class="em"><th scope="row">从拍摄到 3D 输出</th><td class="n">351 ms</td><td class="cond">中位数 342 ms，P95 455 ms</td></tr>
+          </tbody>
+          <caption>5 人，推理输入 960 px，TensorRT FP16，3,549 帧的平均值。各阶段合计（约 150 ms）与总时间之差，是进程间的图像传输和等待时间。检测之后的计算合计约 7 ms，占总时间的 2 %。</caption>
+        </table>
+      </div>
+      <p>相机本身以 25～30 fps 拍摄，但 3D 结果的更新频率约为 11.6 次/秒。决定处理速度的是 2D 检测阶段。GPU 显存占用峰值为 0.83 GiB，检测进程的内存约 3.1 GiB。</p>
+    </div>
+  </div>
+</section>
+
+<!-- T2 -->
+<section class="section" id="detection">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T2</span><h2>2D 骨骼检测与<wbr>相机内跟踪</h2></header>
+    <div class="sec-body prose">
+      <h3>骨骼检测</h3>
+      <ul>
+        <li>用 TensorRT（FP16）运行 YOLOv8x-pose。6 台相机的图像合并为 1 次推理，提高 GPU 利用效率。</li>
+        <li>人员检测只采用置信度 0.5 以上的结果，关节只采用 0.4 以上的。</li>
+        <li>每个人的代表点（用于计算 3D 位置的点）是鼻子。鼻子看不到时用头部的其他关节代替，再没有则用检测框的上边缘代替，并标记为“估计点”。后续环节对估计点的判定更严格。</li>
+      </ul>
+      <h3>相机内跟踪</h3>
+      <ul>
+        <li>用 BoT-SORT 在每台相机内给画面中的人编号（局部 ID）。外观特征用 OSNet（512 维），全部相机一次性计算。</li>
+        <li>采用 2 阶段关联。置信度 0.1～0.5 的弱检测只用于延续已有编号，不生成新编号。这样半身被挡的人，编号不容易中断。</li>
+        <li>相机固定不动，因此关闭了相机运动补偿。</li>
+      </ul>
+      <p>与以前使用的 StrongSORT 相比，新局部 ID 的产生在 5 人录像中减少 48 %，在 10 人以上录像中减少 30 %。在 10 人以上的录像中，跟踪计算时间也从每帧 13 ms 降至 6 ms。</p>
+    </div>
+  </div>
+</section>
+
+<!-- T3 -->
+<section class="section" id="association">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T3</span><h2>多视角关联与<wbr>三角测量</h2></header>
+    <div class="sec-body prose">
+      <p>在各相机检测到的人中，确定哪些是同一个人，并计算 3D 位置。对基准相机（C3）的每个检测，与其他相机的检测配对，只保留同时满足以下 4 个条件的组合。</p>
+      <ol>
+        <li>2 台相机视线之间的夹角在 1° 以上（视线近乎平行时无法确定位置）</li>
+        <li>外观特征相似度在 0.50 以上</li>
+        <li>2 台相机三角测量得到的点在房间范围内，且位于两台相机前方</li>
+        <li>把该点重新投影到各相机时，偏差在 160 px 以内（含估计点时为 60 px 以内）</li>
+      </ol>
+      <p>剩下的 3D 候选用匈牙利算法归并成每人 1 组（半径 1.5 m），2 台以上一致的作为 3D 点输出。每个点都记录它由哪台相机的哪个局部 ID 生成，供后续 3D 跟踪作为 ID 线索。</p>
+      <p>对人数较多的房间，还可以选择由所有相机对生成候选的方式，或采用“3 台以上一致才新建 ID，2 台一致只更新已有 ID”的设置。</p>
+    </div>
+  </div>
+</section>
+
+<!-- T4 -->
+<section class="section" id="tracking">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T4</span><h2>3D 跟踪与<wbr>全局 ID</h2></header>
+    <div class="sec-body prose">
+      <h3>基本跟踪</h3>
+      <ul>
+        <li>用匀速模型的卡尔曼滤波器（位置和速度共 6 维）预测每个人的位置，先用马氏距离筛选关联候选，再用匈牙利算法分配。</li>
+        <li>只有连续观测 1.5 秒的候选才分配新 ID（N-of-M 方式），防止误检产生的瞬间“幽灵”变成 ID。</li>
+        <li>跟丢的人先一边预测位置一边等待，之后转入“休眠”状态。30 秒内在附近（250 mm 以内）再次观测到，则以原 ID 恢复。</li>
+      </ul>
+      <h3>保护 ID 的机制</h3>
+      <ul>
+        <li><strong>局部 ID 投票：</strong>各相机的局部 ID 与之前相同时优先分配；与他人局部 ID 矛盾的分配扣分，严重矛盾时直接拒绝。ID 转移到他人的次数：5 人录像中 12.8 → 3.3 次/分，10 人以上录像中 160 → 32 次/分。</li>
+        <li><strong>外观比对：</strong>在同一房间、同一照明下，所有人的外观特征往往相近。因此先减去所有人的平均值，再计算相似度。这样，不同人之间相似度的中位数从 0.69 降到 −0.27。</li>
+        <li><strong>外观库：</strong>离开的人的外观保留 5 分钟，新出现的人与之高度一致时沿用以前的 ID。30、60、120 秒后返回的人被正确沿用的比例为 67、44、33 %，误沿用到他人身上的比例为 3.9 %。</li>
+        <li>超过休眠期的 ID 编号会被依次重新使用。外部系统可在持续时间（age）变小时判断为另一个人。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- T5 -->
+<section class="section" id="face">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T5</span><h2>通过人脸比对<wbr>修正 ID</h2></header>
+    <div class="sec-body prose">
+      <p>外观特征主要反映服装，衣着相似的 2 人交叉时无法区分。人脸比对用于弥补这一点，并非一直使用，只在 ID 容易互换的场景下启用。</p>
+      <h3>抓拍与登记</h3>
+      <ul>
+        <li>人脸检测用 SCRFD-500M，人脸特征用 ArcFace（ResNet-50，512 维）。在单独的线程中运行，对主处理增加的耗时不到 1 ms。</li>
+        <li>根据骨骼中眼睛和鼻子的位置，只抓拍正脸且足够大的人脸。可立即用于修正的是质量 0.6 以上（两眼间距约 28 px，距相机约 2.9 m 以内）的人脸。</li>
+        <li>ID 稳定 3 秒以上后，每 1 秒抓拍 1 张，2 张一致即登记（最多 3 张）。</li>
+      </ul>
+      <h3>比对时机</h3>
+      <ul>
+        <li>平时每 10 秒 1 次。</li>
+        <li>原本分开的 2 人靠近到 1.5 m 以内、附近有人快步走动（0.7 m/s 以上）、发生 ID 恢复或改挂时，对相关 ID 在 5 秒内每 1 秒比对 1 次。</li>
+        <li>一直坐在相邻位置的人，不会仅因距离近而被比对。</li>
+      </ul>
+      <h3>判定与修正</h3>
+      <ul>
+        <li>相似度 0.45 以上为一致，低于 0.25 为不一致。在 17 人的验证录像中，同一人相似度的最低 5 % 为 0.48～0.52，不同人的最高 5 % 为 0.26～0.33。</li>
+        <li>修正类型包括：2 个 ID 互换、改挂到空闲 ID、恢复以前的 ID、拆分为另一人。证据不足时只记录为“可疑”，1 秒后再次比对，2 次一致才修正。</li>
+        <li>检测阶段的处理时间：不启用人脸比对时为 104 ms，启用时为 107 ms。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- T6 -->
+<section class="section" id="skeleton">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T6</span><h2>3D 骨骼</h2></header>
+    <div class="sec-body prose">
+      <p>骨骼在显示端进程中计算，不改变跟踪处理和数据格式。只使用 3D 跟踪关联到该人的那些相机的 2D 关节。</p>
+      <ol>
+        <li>按关节分组检查置信度，逐台相机纠正左右混淆。混入他人关节的相机，不参与该人的计算。</li>
+        <li>用按置信度加权的 DLT 做三角测量，并通过每次去掉 1 台相机重新计算的方法剔除离群值。</li>
+        <li>估计每个人的骨长（从一般体型出发，范围 ±25 %），并在以躯干为基准的坐标系中检查关节角度。膝盖反折、腰部或肩部不自然地向后摆等结果不予采用。</li>
+        <li>位置、躯干朝向和各骨骼朝向分别用 One-Euro 滤波器平滑。骨长固定为估计值，显示时不会伸缩。</li>
+      </ol>
+      <p>手脚看不到时，把最后可信的朝向随躯干保持最多 1 秒，再逐渐淡出。手腕或脚踝只被 1 台相机拍到时，用以骨长为半径的球面与视线的交点求出位置。</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">指标</th><th scope="col" class="n">改进前</th><th scope="col" class="n">改进后</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">违反人体约束的显示比例</th><td class="n">35 %</td><td class="n">0 %</td></tr>
+            <tr><th scope="row">位置突跳</th><td class="n">—</td><td class="n">减少 60～80 %</td></tr>
+            <tr><th scope="row">显示骨长的波动</th><td class="n">—</td><td class="n">减少 75 %</td></tr>
+            <tr><th scope="row">可显示比例的下降</th><td class="n">—</td><td class="n">2～8 %</td></tr>
+          </tbody>
+          <caption>验证录像 1,800 帧、15 个 ID 的对比。每帧计算时间约 9 ms（室内 3 人时）。</caption>
+        </table>
+      </div>
+      <figure class="fig-block">
+        <div class="fig-frame"><img src="../img/gait-strip.zh.svg" alt="行走中 1 人的 3D 骨骼，每隔 0.4 秒并排显示" width="600" height="360" loading="lazy"></div>
+        <figcaption><span class="fig-no">图 T2</span>行走中的 3D 骨骼（实测数据，每隔 0.4 秒）。</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- T7 -->
+<section class="section" id="calibration">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T7</span><h2>相机标定</h2></header>
+    <div class="sec-body prose">
+      <ol>
+        <li><strong>内参：</strong>求出每台相机的焦距和镜头畸变（5 个系数）。重投影误差为 0.82～1.14 px。</li>
+        <li><strong>相机对之间的位置关系：</strong>每组相邻相机同时拍摄棋盘格标定板，求出 2 台之间的相对位置和朝向（内参固定）。</li>
+        <li><strong>整体优化：</strong>把各相机对串起来，确定所有相机的初始位置，最后用所有相机对的观测同时优化（光束法平差）。连成 1 圈时的偏差会分散到整体，而不会集中在某 1 处。</li>
+      </ol>
+      <p>坐标系以基准相机（C3）为起点，将全部相机的位置与实测的房间形状对齐后确定。地面高度为 0，单位 mm。</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">相机对</th><th scope="col" class="n">拍摄张数</th><th scope="col" class="n">重投影误差（RMS）</th><th scope="col">作用</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="n">C1 – C2</th><td class="n">23</td><td class="n">1.22 px</td><td class="cond">串联</td></tr>
+            <tr><th scope="row" class="n">C2 – C3</th><td class="n">24</td><td class="n">1.12 px</td><td class="cond">串联（基准相机）</td></tr>
+            <tr><th scope="row" class="n">C3 – C4</th><td class="n">26</td><td class="n">0.97 px</td><td class="cond">串联</td></tr>
+            <tr><th scope="row" class="n">C4 – C5</th><td class="n">37</td><td class="n">0.95 px</td><td class="cond">串联</td></tr>
+            <tr><th scope="row" class="n">C5 – C6</th><td class="n">23</td><td class="n">0.86 px</td><td class="cond">串联</td></tr>
+            <tr><th scope="row" class="n">C1 – C6</th><td class="n">23</td><td class="n">0.98 px</td><td class="cond">闭环检验</td></tr>
+            <tr class="em"><th scope="row">整体优化后</th><td class="n"></td><td class="n">1.05 px</td><td class="cond">闭环误差 0.49° / 38 mm</td></tr>
+          </tbody>
+          <caption>各相机相对基准相机的位置不确定度为 1.4～2.6 mm，朝向为 0.018～0.025°。采用以往的标定方法时，闭环误差约为 8° / 1.1 m。</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- T8 -->
+<section class="section" id="zone-rec">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T8</span><h2>危险区域判定与<wbr>同步录制</h2></header>
+    <div class="sec-body prose">
+      <h3>危险区域判定</h3>
+      <ul>
+        <li>区域是房间坐标系中的长方体（X、Y、Z 范围）。Z 可省略：省略下限即从地面算起，省略上限即高度不限。</li>
+        <li>跟踪得到的是头部（鼻子）的位置，因此把人视为“从地面到头部的竖直线段”：X、Y 在区域内，且线段与区域的高度范围重叠，即判为“闯入”。无论站着还是坐着，低矮区域都能正确判定。</li>
+        <li>持续闯入 0.2 秒即报警，离开区域 1 秒后解除。这样设置是为了避免在边界附近反复报警、停止。</li>
+        <li>只针对最近 1 秒内实际观测到的人。跟丢后仅凭预测位置不会报警。</li>
+        <li>报警方式包括警报音、显示画面上的红色标识和横条、启动器上的显示以及日志。区域的添加和修改可在运行中生效。</li>
+        <li>从人进入区域到报警约 0.55 秒（从拍摄到算出 3D 位置约 0.35 秒 + 确认时间 0.2 秒）。确认时间可根据用途修改。</li>
+        <li>面向 PLC、信号灯、OPC UA 等的输出可按需求提供。</li>
+        <li>不能替代安全装置（急停装置、安全护栏、安全激光扫描仪等），预期用作辅助监测。</li>
+      </ul>
+      <h3>同步录制</h3>
+      <ul>
+        <li>录制在拍摄进程内完成，因此无需停止跟踪。</li>
+        <li>以开始录制的时刻为 T0，第 k 帧分配时间最接近 T0 + k / fps 的图像。时间采用相机驱动（V4L2）记录的采集时间。</li>
+        <li>未到达的帧用前一张图像补齐，因此所有相机文件的帧数一致。</li>
+        <li>编码优先使用 GPU 硬件编码器（NVENC）。即使 5 台相机同时录制 1080p，跟踪处理速度的下降也约为 4 %。</li>
+        <li>指定开始、结束时间的定时录制，会将 [开始, 结束) 区间恰好记录（结束 − 开始）× fps 帧。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- T9 -->
+<section class="section" id="output">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T9</span><h2>输出规格</h2></header>
+    <div class="sec-body prose">
+      <h3>UDP（JSON）</h3>
+      <p>每 1 帧发送 1 个 UDP 包。没有人时也发送空列表，因此也可用于确认通信（心跳）。可指定多个目标地址，支持单播、广播和组播（默认端口 9870）。</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">字段</th><th scope="col">内容</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="n">v / type</th><td>格式版本（1）和类型</td></tr>
+            <tr><th scope="row" class="n">src</th><td>发送端主机名</td></tr>
+            <tr><th scope="row" class="n">seq</th><td>发送序号（用于检测丢包）</td></tr>
+            <tr><th scope="row" class="n">frame</th><td>处理帧号</td></tr>
+            <tr><th scope="row" class="n">stamp / sent</th><td>拍摄时间和发送时间（UNIX 秒）</td></tr>
+            <tr><th scope="row" class="n">persons[].gid</th><td>全局 ID</td></tr>
+            <tr><th scope="row" class="n">persons[].x, y, z</th><td>位置（mm，房间坐标系，地面为 z = 0）</td></tr>
+            <tr><th scope="row" class="n">persons[].vx, vy, vz</th><td>速度（mm/s）</td></tr>
+            <tr><th scope="row" class="n">persons[].missed</th><td>连续跟丢的帧数（0 = 当前帧已观测到）</td></tr>
+            <tr><th scope="row" class="n">persons[].age</th><td>该 ID 已持续的帧数</td></tr>
+            <tr><th scope="row" class="n">persons[].lids</th><td>各相机的局部 ID（仅在设置中启用时）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>PLC、信号灯、OPC UA 等其他格式的输出可按需求提供。</p>
+      <h3>CSV</h3>
+      <p>1 行对应 1 帧中的 1 个人。列为 <code>frame_seq, global_id, x_mm, y_mm, z_mm, missed_frames, age</code>。</p>
+      <h3>ROS 2 话题</h3>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">话题</th><th scope="col">内容</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="n">/multicam/tracked_persons</th><td>带 ID 的 3D 位置和速度、各相机的局部 ID、人脸比对状态</td></tr>
+            <tr><th scope="row" class="n">/multicam/matches</th><td>每帧的 3D 点（跟踪前）</td></tr>
+            <tr><th scope="row" class="n">/cam{N}/detections</th><td>各相机的检测框、代表点、外观特征、17 个关节</td></tr>
+            <tr><th scope="row" class="n">/multicam/danger_zone/status</th><td>各区域的闯入者（JSON 字符串）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- T10 -->
+<section class="section" id="evaluation">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T10</span><h2>评估结果</h2></header>
+    <div class="sec-body prose">
+      <p>从 5 人的验证录像中选取 3 段互不重叠、带真值标注的片段，每次去掉 1 个机制，考察其影响（消融实验）。为保证每种配置处理的帧序列完全相同，回放时以 1 帧为单位同步。</p>
+      <div class="table-scroll">
+        <table class="data wide">
+          <thead><tr>
+            <th scope="col">指标</th>
+            <th scope="col" class="n">完整配置</th>
+            <th scope="col">去掉估计点<br>严格判定</th>
+            <th scope="col">去掉 ID 确认<br>等待时间</th>
+            <th scope="col">去掉外观<br>一致条件</th>
+            <th scope="col">去掉跟丢人员<br>恢复</th>
+            <th scope="col">去掉局部 ID<br>投票</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row">IDF1 ↑</th><td class="n">0.848</td><td class="n">0.821</td><td class="n">0.799</td><td class="n">0.857</td><td class="n">0.703</td><td class="n">0.874</td></tr>
+            <tr><th scope="row">MOTA ↑</th><td class="n">0.894</td><td class="n">0.848</td><td class="n">0.782</td><td class="n">0.803</td><td class="n">0.627</td><td class="n">0.854</td></tr>
+            <tr><th scope="row">ID 切换 / 1,000 帧 ↓</th><td class="n">6.67</td><td class="n">8.52</td><td class="n">10.4</td><td class="n">4.44</td><td class="n">11.9</td><td class="n">7.41</td></tr>
+            <tr><th scope="row">幽灵轨迹 / 帧 ↓</th><td class="n">0.25</td><td class="n">0.52</td><td class="n">0.77</td><td class="n">0.43</td><td class="n">1.81</td><td class="n">0.35</td></tr>
+            <tr><th scope="row">分配的 ID 数（实际 5 人）</th><td class="n">5.00</td><td class="n">5.33</td><td class="n">5.67</td><td class="n">5.67</td><td class="n">20.3</td><td class="n">5.00</td></tr>
+          </tbody>
+          <caption>3 段片段的平均值。片段之间差异较大（例如完整配置的 IDF1 为 ±0.098），差值较小的项目在误差范围内。为保证可复现性，本评估关闭了 2026 年 10 月以后加入的 ID 保持机制（局部 ID 矛盾拒绝、外观库、人脸比对等）。</caption>
+        </table>
+      </div>
+      <p>影响最大的是“跟丢人员的恢复”：去掉后 ID 数从 5 增至 20.3，IDF1 从 0.85 降至 0.70。去掉“ID 确认的等待时间”后，幽灵轨迹增至 3 倍。另一方面，去掉“外观一致条件”和“局部 ID 投票”后，MOTA 下降，IDF1 却略有上升。5 人录像中差异较小，我们认为这些机制在人数多的场景中效果更明显。</p>
+      <h3>交叉的目视确认</h3>
+      <p>在 2026 年 11 月 4 日 17:55 的验证录像（5 分钟，室内平均 11.6 人、最多 14 人）中，共检测到 33 次 2 人相距 0.8 m 以内的交叉。对其中落在开始后 105～145 秒这 40 秒内的 9 次，目视检查了交叉前后 2 秒的画面，确认 9 次 ID 均未互换。其中有 2 次，2 人都穿深色衣服；有 1 次，交叉前约 1 秒有人在所有相机中都看不到。这不是基于真值数据的定量评估，仅供参考。</p>
+      <h3>位置精度</h3>
+      <p>验证环境中的 3D 位置精度约 50 mm，以 2D 激光雷达（激光扫描仪）和激光测距仪测得的位置为基准比较得出。消融实验还评估了将真值位置投影到图像上时的偏差，中位数 36 px，RMS 49 px。作为参考，在假设关节检测有 2 px 误差的仿真中，3D 位置误差平均 7.7 mm，第 95 百分位 23 mm（不含标定误差）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- T11 -->
+<section class="section" id="limits">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T11</span><h2>已知限制</h2></header>
+    <div class="sec-body">
+      <ul class="limits">
+        <li><strong>人员密集就座时 ID 容易互换</strong><span>相邻人员间距在 0.5 m 左右时，画面中人与人的间距缩小到 80～150 px，相机间的关联容易出错。需要根据人数和布置调整设置。</span></li>
+        <li><strong>偶尔出现不存在的短轨迹</strong><span>即使用相同设置重新处理，由于 GPU 计算的微小波动，大约每 4 次会有 1 次短暂出现不存在的轨迹（幽灵）。</span></li>
+        <li><strong>3D 更新约 11 次/秒</strong><span>跑、跳等快速动作时，两次更新之间人的位移较大。推理输入设为 1280 px 的高精度配置下，更新频率下降约 25 %。</span></li>
+        <li><strong>未验证的条件</strong><span>室外、昏暗场所、7 台以上相机、超过约 9 m 见方的空间均未验证。空间大小和人数可根据需求研究配置方案。</span></li>
+        <li><strong>仅支持 Ubuntu</strong><span>目前在 Ubuntu（Linux）上运行，Windows 版计划开发。</span></li>
+        <li><strong>ID 编号会被重新使用</strong><span>离开的人的编号，一段时间后可能分配给另一个人。外部系统请通过持续时间（age）变小来区分。</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© 2026 MVT-3D　·　<a href="./">首页</a>　·　<a href="./#contact">联系我们</a></p>
+    <p>本页的 3D 数据和图仅使用由验证录像重建的骨骼和坐标制作，不含可识别个人身份的视频。</p>
+  </div>
+</footer>
+
+</body>
+</html>

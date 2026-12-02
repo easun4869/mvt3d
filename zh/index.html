@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVT-3D｜多视角相机 3D 人员跟踪系统</title>
+<meta name="description" content="MVT-3D 是一套人员跟踪系统，根据 6 台相机的画面，实时获取室内每个人的三维位置、骨骼和 ID。无需佩戴标签或标记点。">
+<meta property="og:title" content="MVT-3D｜多视角相机 3D 人员跟踪系统">
+<meta property="og:description" content="根据 6 台相机的画面，实时获取室内每个人的三维位置、骨骼和 ID。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://easun4869.github.io/mvt3d/img/og.zh.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:locale" content="zh_CN">
+<link rel="canonical" href="https://easun4869.github.io/mvt3d/zh/">
+<link rel="alternate" hreflang="ja" href="https://easun4869.github.io/mvt3d/">
+<link rel="alternate" hreflang="en" href="https://easun4869.github.io/mvt3d/en/">
+<link rel="alternate" hreflang="zh-Hans" href="https://easun4869.github.io/mvt3d/zh/">
+<link rel="alternate" hreflang="x-default" href="https://easun4869.github.io/mvt3d/">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script type="module" src="../assets/js/replay.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="brand-name">MVT-3D</span></a>
+    <nav class="site-nav" id="site-nav" aria-label="页面导航">
+      <ul>
+        <li><a href="#benefits">特点</a></li>
+        <li><a href="#robust">ID 保持</a></li>
+        <li><a href="#features">功能</a></li>
+        <li><a href="#compare">对比</a></li>
+        <li><a href="#scenes">应用场景</a></li>
+        <li><a href="#roadmap">未来规划</a></li>
+        <li><a href="#specs">规格</a></li>
+        <li><a href="#flow">导入流程</a></li>
+        <li><a href="tech.html">技术详情</a></li>
+        <li><a class="nav-contact" href="#contact">联系我们</a></li>
+      </ul>
+    </nav>
+    <nav class="lang-switch" aria-label="语言 / Language">
+      <a href="../" hreflang="ja" lang="ja" aria-label="日本語"><span class="l-full">日本語</span><span class="l-short">JA</span></a>
+      <a href="../en/" hreflang="en" lang="en" aria-label="English"><span class="l-full">English</span><span class="l-short">EN</span></a>
+      <a href="./" hreflang="zh-Hans" lang="zh-Hans" aria-label="简体中文" aria-current="true"><span class="l-full">简体中文</span><span class="l-short">中文</span></a>
+    </nav>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-icon" aria-hidden="true"></span>菜单</button>
+  </div>
+</header>
+<script src="../assets/js/site.js"></script>
+
+<main>
+
+<!-- ───────── hero ───────── -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <p class="hero-kicker">多视角相机 3D 人员跟踪系统</p>
+      <h1>MVT-3D</h1>
+      <p class="hero-lead">根据沿墙安装的 6 台相机的画面，实时获取室内每个人的三维位置、骨骼和 ID。无论是有人交叉而过、被遮挡，还是衣着相似，每个人的 ID 都保持不变。无需标签或标记点。</p>
+      <dl class="keyfigs">
+        <div><dt>相机数量</dt><dd>6<small>台</small></dd></div>
+        <div><dt>实时处理（平均）</dt><dd>11.6<small>fps</small></dd></div>
+        <div><dt>交叉时的 ID 保持</dt><dd>9/9<small>次</small><sup>※</sup></dd></div>
+      </dl>
+      <ol class="notes">
+        <li>※　在 2026 年 11 月 4 日 17:55 的验证录像中选取 40 秒（室内最多 14 人），对其中 2 人相距 0.8 m 以内交叉的全部 9 次，逐一目视确认了前后的画面（<a href="#robust">03</a>）。人员越密集，越容易发生 ID 互换，需要根据人数进行调整。</li>
+      </ol>
+    </div>
+
+    <figure class="viewer" data-src="../data/replay.json">
+      <div class="viewer-stage">
+        <canvas class="viewer-gl" aria-label="验证数据的 3D 回放"></canvas>
+        <canvas class="viewer-labels" aria-hidden="true"></canvas>
+        <div class="viewer-alert" role="status" hidden></div>
+        <span class="viewer-hint" hidden>拖动可旋转</span>
+        <img class="viewer-fallback" src="../img/trajectories.zh.svg" alt="验证数据的跟踪轨迹（俯视图）">
+      </div>
+      <div class="viewer-bar" hidden>
+        <button type="button" data-act="play">暂停</button>
+        <input class="viewer-seek" type="range" min="0" max="599" value="0" step="1" aria-label="播放位置">
+        <span class="viewer-time">00.0 / 40.0 s</span>
+        <div class="viewer-toggles">
+          <button type="button" data-act="view" aria-pressed="false">俯视</button>
+          <button type="button" data-act="skel" aria-pressed="true">骨骼</button>
+          <button type="button" data-act="zone" aria-pressed="false">危险区域</button>
+        </div>
+      </div>
+      <div class="viewer-events" hidden><span class="ve-label">交叉场景</span></div>
+      <figcaption><span class="fig-no">图 0</span>根据 2026 年 11 月 4 日 16:45 的验证录像（40 秒，室内同时最多 13 人）重建的实际输出，不含相机画面。点的颜色代表 ID，垂到地面的竖线表示该人的位置。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ───────── 01 issues ───────── -->
+<section class="section" id="issues">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">01</span><h2>您是否遇到过<wbr>这些问题</h2></header>
+    <div class="sec-body">
+      <ol class="issues">
+        <li>
+          <h3>为了掌握人员位置，需要每个人佩戴标签或终端</h3>
+          <p>UWB 标签和信标需要分发、充电，还要防止忘戴，管理负担重。这种方式也不适合访客和短期作业人员。</p>
+        </li>
+        <li>
+          <h3>人员交叉或被遮挡后，分不清谁是谁</h3>
+          <p>只用 1 台相机时，人一旦被桌子、货架或其他人挡住，检测就会中断。人员交叉之后，尤其是穿制服等衣着相似时，ID 会互换。</p>
+        </li>
+        <li>
+          <h3>危险区域有没有人进入，靠人工盯守</h3>
+          <p>安排监看人员、时刻盯着监控屏幕都有成本，也难免疏漏。</p>
+        </li>
+        <li>
+          <h3>想采集动线数据，但视频不能传出公司</h3>
+          <p>在云端做分析的产品，在视频不能外传的现场很难采用。</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 02 benefits ───────── -->
+<section class="section" id="benefits">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">02</span><h2>导入优势</h2></header>
+    <div class="sec-body">
+      <ol class="benefits">
+        <li><div>
+          <h3>交叉、遮挡、衣着相似，ID 都不变</h3>
+          <p>综合 6 个方向的位置信息、各相机内跟踪编号的一致性、外观和人脸比对，判断“谁是谁”。即使暂时看不到，只要在 30 秒以内，就会以原 ID 恢复。<a href="#robust">详见 03</a></p>
+        </div></li>
+        <li><div>
+          <h3>从 6 个方向观察，抗遮挡能力强</h3>
+          <p>只要被 2 台以上相机拍到，就能计算 3D 位置。即使有几台相机被挡住，跟踪也会继续。</p>
+        </div></li>
+        <li><div>
+          <h3>无需佩戴任何设备，穿日常服装即可</h3>
+          <p>工作服、便服都可以直接跟踪，无需分发标签或充电。</p>
+        </div></li>
+        <li><div>
+          <h3>1 台电脑完成全部处理，视频不外传</h3>
+          <p>6 台相机的处理全部由 1 台配备 GPU 的电脑完成。视频分析不使用外部服务器或云端。</p>
+        </div></li>
+        <li><div>
+          <h3>易于接入现有系统</h3>
+          <p>以 UDP（JSON 格式）、CSV、ROS 2 话题输出 ID 和坐标。UDP 接收端不需要 ROS。</p>
+        </div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 03 robust ───────── -->
+<section class="section wide alt" id="robust">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">03</span><h2>即使交叉、遮挡、衣着相似，<wbr>也能保持 ID</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">在人员频繁走动的场所，难点不在于发现人，而在于持续分清“谁是谁”。对于容易认错 ID 的 3 种场景，MVT-3D 分别用不同的机制应对。各机制的细节见<a href="tech.html#tracking">技术详情 T4、T5</a>。</p>
+      <div class="robust">
+        <article>
+          <p class="robust-no">场景 1</p>
+          <h3>交叉、路线交错</h3>
+          <p class="robust-problem">2 人在画面中重叠时，仅靠 1 台相机分不清谁是谁，重叠分开后 ID 就会互换。</p>
+          <ul>
+            <li>6 台相机中，有的相机拍到的 2 人并不重叠。在 3D 空间中 2 人是分开的，可以按位置区分。</li>
+            <li>按 ID 记住各相机内跟踪编号，拒绝编号相矛盾的分配（即 ID 转移到他人身上）。</li>
+            <li>结合速度预测下一位置，避免与行进方向不符的分配。</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>ID 转移到他人</dt>
+            <dd><span class="num">12.8 → 3.3</span> 次/分（5 人）<br><span class="num">160 → 32</span> 次/分（10 人以上）</dd>
+          </dl>
+        </article>
+        <article>
+          <p class="robust-no">场景 2</p>
+          <h3>被物体或他人遮挡</h3>
+          <p class="robust-problem">人被桌子、货架或其他人挡住时，该相机的检测就会中断。只靠 1 台相机跟踪，ID 会在这里断开。</p>
+          <ul>
+            <li>6 台中只要有 2 台拍到，就能计算 3D 位置。</li>
+            <li>半身被挡、检测置信度下降的人，仍用于延续已有编号。</li>
+            <li>完全看不到时，预测其位置并等待；30 秒内在附近再次发现，就恢复为原 ID。</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>去掉恢复机制时</dt>
+            <dd>实际只有 5 人，ID 却增至 <span class="num">20.3</span> 个（有该机制时为 <span class="num">5.0</span> 个）</dd>
+          </dl>
+        </article>
+        <article>
+          <p class="robust-no">场景 3</p>
+          <h3>衣着相似</h3>
+          <p class="robust-problem">靠外观（主要是服装）区分人员的方法，无法区分穿制服或同色衣服的人。在同一房间、同一照明下，每个人的外观特征值都相近。</p>
+          <ul>
+            <li>先从外观特征中减去所有人的平均值再比较，去除房间和照明带来的共同成分。</li>
+            <li>不只看外观，而是结合位置、速度和各相机内跟踪编号的一致性综合判断。</li>
+            <li>仍无法判断的“衣着相似的 2 人交叉”，用人脸比对确认，若 ID 已互换则改回（<a href="#f03">功能 03</a>）。</li>
+          </ul>
+          <dl class="robust-result">
+            <dt>不同人之间的外观相似度（中位数）</dt>
+            <dd><span class="num">0.69 → −0.27</span>（去除共同成分后）</dd>
+            <dt>人脸比对的相似度</dt>
+            <dd>同一人的最低 5 %：<span class="num">0.48～0.52</span><br>不同人的最高 5 %：<span class="num">0.26～0.33</span></dd>
+          </dl>
+        </article>
+      </div>
+
+      <div class="robust-case">
+        <figure>
+          <div class="fig-frame"><img src="../img/crossing.zh.svg" alt="2 人交叉的实测数据。上：俯视的 2 人轨迹；下：各相机拍到该人的时段，以及 3D 跟踪持续的时段。" width="600" height="510" loading="lazy"></div>
+          <figcaption><span class="fig-no">图 1</span>实测数据中的交叉（2026 年 11 月 4 日 17:55 的验证录像，开始后 108.7 秒处）。上：2 人的轨迹（前后 3 秒，点间隔 0.5 秒，空心圆为起点）。下：各相机拍到该人的时段（彩色），以及 3D 跟踪中观测到该人的时段（黑色）。</figcaption>
+        </figure>
+        <div>
+          <h3>实测数据：交叉前后</h3>
+          <p>穿深色上衣的 2 人（ID 4 和 ID 12）交叉而过，最近相距 0.39 m。交叉前约 1 秒内，6 台相机都拍不到 ID 12（图 1 下方，ID 12 黑色条带的断开处）。这段时间里系统预测其位置并等待，再次拍到时恢复为原来的 ID 12。</p>
+          <p>该录像的这 40 秒（开始后 105～145 秒，室内最多 14 人）中，像这样相距 0.8 m 以内的交叉共有 9 次。目视检查前后 2 秒的画面，9 次 ID 均未互换。其中有 2 次，2 人都穿深色衣服。</p>
+          <p>图 0（16:45 的录像）中也有 1 次最近相距 0.37 m 的交叉，可用图下方的“交叉场景”按钮以 3D 回放。该场景同样对照画面确认过，ID 没有互换。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 03 overview ───────── -->
+<section class="section alt" id="overview">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">04</span><h2>系统概览</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">MVT-3D 把 2D 姿态估计、相机内跟踪、多视角几何计算和 3D 跟踪串成 1 条处理流程。各阶段作为独立进程运行，2D 检测之后的计算每帧只需约 7 ms。</p>
+
+      <figure>
+        <ol class="flow">
+          <li><span class="step-no">01</span><h3>拍摄</h3><p>读取 6 台 USB 相机（1920×1080）的画面。</p><span class="out">→ 6 张图像</span></li>
+          <li><span class="step-no">02</span><h3>2D 骨骼检测</h3><p>6 张图像合并为 1 次推理，求出每个人的 17 个关节。</p><span class="out">→ 2D 关节</span></li>
+          <li><span class="step-no">03</span><h3>相机内跟踪</h3><p>在每台相机的画面内给人编号并跟踪。</p><span class="out">→ 画面内 ID</span></li>
+          <li><span class="step-no">04</span><h3>多视角关联</h3><p>按位置和外观条件关联同一个人，用三角测量计算 3D 位置。</p><span class="out">→ 3D 点（mm）</span></li>
+          <li><span class="step-no">05</span><h3>3D 跟踪</h3><p>在整个空间内为每人分配 1 个 ID（全局 ID）并保持。</p><span class="out">→ 带 ID 的 3D 轨迹</span></li>
+          <li><span class="step-no">06</span><h3>输出</h3><p>可视化、危险区域判定、录像、对外发送。</p><span class="out">→ UDP / CSV / ROS 2</span></li>
+        </ol>
+        <figcaption><span class="fig-no">图 2</span>处理流程。各阶段的处理时间和算法见<a href="tech.html#pipeline">技术详情</a>。</figcaption>
+      </figure>
+
+      <div class="overview-grid">
+        <figure>
+          <div class="fig-frame"><img src="../img/camera-layout.zh.svg" alt="验证环境的相机布置。在约 9.3 m 见方的室内，6 台相机沿墙安装，朝向房间中央。" width="600" height="600" loading="lazy"></div>
+          <figcaption><span class="fig-no">图 3</span>验证环境的相机布置（俯视图）。灰色为事先测得的室内点云，深色部分是桌子和货架。扇形表示各相机的朝向和水平视场角。</figcaption>
+        </figure>
+        <div>
+          <h3>相机的安装方式</h3>
+          <p>相机安装在沿墙的高处（验证环境中离地 2.5～2.7 m），彼此相对，保证人在房间任何位置都能被 2 台以上相机拍到。</p>
+          <p>相机之间的位置关系用打印的棋盘格标定板求得（<a href="#f08">功能 08</a>）。只要相机不移动，求得一次后就无需重做。</p>
+          <h3 style="margin-top:28px">坐标系的确定</h3>
+          <p>输出的坐标采用固定在房间上的三维坐标系（单位 mm，地面高度为 0）。危险区域的范围设定以及与外部系统的对接，也都使用同一坐标系。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 04 features ───────── -->
+<section class="section wide" id="features">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">05</span><h2>功能一览</h2></header>
+    <div class="sec-body">
+
+      <!-- 01 -->
+      <article class="feature" id="f01">
+        <div class="feature-text">
+          <p class="feature-no">功能 01</p>
+          <h3>实时 3D 位置跟踪</h3>
+          <p>为空间内的每个人分配 ID，每帧输出三维位置和速度。对暂时看不到的人，系统一边预测其位置一边等待，回来后沿用原 ID。误检产生的瞬间“幽灵”，通过“连续观测一段时间后才确认 ID”来抑制。</p>
+          <dl class="specs">
+            <div><dt>输出</dt><dd>ID，位置 x、y、z（mm），速度（mm/s），观测状态</dd></div>
+            <div><dt>位置精度</dt><dd>约 50 mm（以 2D 激光雷达、激光测距仪为基准实测）</dd></div>
+            <div><dt>更新频率</dt><dd>11.6 fps（室内 5 人时）</dd></div>
+            <div><dt>新 ID 的确认</dt><dd>连续观测到 1.5 秒时</dd></div>
+            <div><dt>暂时消失</dt><dd>30 秒内在附近再次观测到，则沿用原 ID。5 分钟内还会用外观特征比对</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame"><img src="../img/trajectories.zh.svg" alt="40 秒的跟踪轨迹。在通道上行走的人画成长线，坐着的人是一小簇点。" width="600" height="600" loading="lazy"></div>
+          <figcaption><span class="fig-no">图 4</span>与图 0 相同的 40 秒跟踪轨迹（实测数据，14 个 ID）。坐着的人呈一小簇点，走动的人呈线条。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 02 -->
+      <article class="feature" id="f02">
+        <div class="feature-text">
+          <p class="feature-no">功能 02</p>
+          <h3>3D 骨骼</h3>
+          <p>对各相机检测到的 17 个关节做三角测量，重建 3D 骨骼。系统施加了骨长、关节弯曲方向等人体约束，不会显示膝盖反折这类“不可能的姿势”。手脚暂时被挡住时，跟随躯干保持之前的姿势。</p>
+          <dl class="specs">
+            <div><dt>关节数</dt><dd>17 个（COCO 格式）</dd></div>
+            <div><dt>违反约束的显示</dt><dd>35 % → 0 %（改进前后对比，1,800 帧、15 个 ID）</dd></div>
+            <div><dt>计算时间</dt><dd>约 9 ms/帧（室内 3 人时）</dd></div>
+            <div><dt>对跟踪的影响</dt><dd>无（骨骼在显示端计算）</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame"><img src="../img/gait-strip.zh.svg" alt="行走中 1 人的 3D 骨骼，每隔 0.4 秒一个，共 7 个并排。人从左向右走。" width="600" height="360" loading="lazy"></div>
+          <figcaption><span class="fig-no">图 5</span>行走中 1 人的 3D 骨骼，每隔 0.4 秒并排显示（实测数据）。横向间距就是实际移动距离，2.4 秒内前进约 2.7 m。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 03 -->
+      <article class="feature" id="f03">
+        <div class="feature-text">
+          <p class="feature-no">功能 03</p>
+          <h3>通过人脸比对修正 ID</h3>
+          <p>衣着相似的 2 人交叉时，仅凭外表判断可能导致 ID 互换。MVT-3D 在 ID 稳定期间登记人脸特征，在有人靠近或突然移动时进行比对，自动把互换的 ID 改回来。</p>
+          <dl class="specs">
+            <div><dt>比对间隔</dt><dd>平时每 10 秒 1 次。有人靠近或快速移动时，在 5 秒内每 1 秒 1 次</dd></div>
+            <div><dt>修正类型</dt><dd>2 人 ID 互换、改挂到空闲 ID、恢复以前的 ID、拆分为另一人</dd></div>
+            <div><dt>防止误修正</dt><dd>证据不足时暂不处理，1 秒后再次比对，2 次一致才修正</dd></div>
+            <div><dt>人脸数据</dt><dd>比对只使用数值化的特征，不保存人脸图像（默认）。也可以整体关闭该功能</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 250" role="img" aria-label="2 人交叉后 ID 互换，靠近期间的人脸比对将其改回">
+              <text x="40" y="16" class="t-jp t-sm">线条颜色＝实际人员　标签＝分配的 ID</text>
+              <rect x="228" y="26" width="150" height="188" class="fill-accent"/>
+              <text x="234" y="42" class="t-jp t-sm t-accent">靠近 → 每 1 秒比对 1 次</text>
+              <path d="M40 70 C170 70 230 120 300 120 C370 120 430 170 540 170" fill="none" stroke="#4f7fc4" stroke-width="2"/>
+              <path d="M40 170 C170 170 230 120 300 120 C370 120 430 70 540 70" fill="none" stroke="#d08a2c" stroke-width="2"/>
+              <text x="58" y="60" class="t-ink">ID 3</text>
+              <text x="58" y="192" class="t-ink">ID 5</text>
+              <text x="306" y="99" class="t-alarm">ID 3 ×</text>
+              <text x="306" y="152" class="t-alarm">ID 5 ×</text>
+              <path d="M352 52V206" class="ln-accent dash"/>
+              <text x="358" y="64" class="t-accent">SWAP</text>
+              <text x="470" y="62" class="t-ink">ID 5</text>
+              <text x="470" y="192" class="t-ink">ID 3</text>
+              <path d="M40 214H540" class="ln"/>
+              <path d="M70 209v10M520 209v10" class="ln"/>
+              <path d="M244 209v10M268 209v10M292 209v10M316 209v10M340 209v10M364 209v10" class="ln-accent"/>
+              <text x="70" y="236" class="t-jp t-sm" text-anchor="middle">常规比对</text>
+              <text x="520" y="236" class="t-jp t-sm" text-anchor="middle">常规比对</text>
+              <text x="304" y="236" class="t-jp t-sm t-accent" text-anchor="middle">靠近期间比对（每 1 秒）</text>
+              <text x="540" y="204" class="t-jp t-sm" text-anchor="end">时间 →</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">图 6</span>交叉刚结束时，外表相似的 2 人 ID 互换（红色）。靠近期间的比对发现不一致，再次互换 ID，恢复原状。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 04 -->
+      <article class="feature" id="f04">
+        <div class="feature-text">
+          <p class="feature-no">功能 04</p>
+          <h3>危险区域闯入报警</h3>
+          <p>指定地面上的范围（X、Y），需要时再指定高度（Z），有人进入时立即以警报音和画面提示告知。系统把人视为“从地面到头部的竖直线段”来判定，因此无论是机器周围这类低矮区域，还是高处作业这类位置较高的区域，都用同一种方式设置。</p>
+          <dl class="specs">
+            <div><dt>触发报警</dt><dd>在范围内持续 0.2 秒时</dd></div>
+            <div><dt>解除报警</dt><dd>离开范围 1 秒后</dd></div>
+            <div><dt>判定对象</dt><dd>最近 1 秒内实际观测到的人（仅凭预测位置不报警）</dd></div>
+            <div><dt>修改范围</dt><dd>运行中可修改，无需重启</dd></div>
+            <div><dt>报警延迟</dt><dd>约 0.55 秒（3D 位置计算约 0.35 秒 + 防误报确认 0.2 秒。确认时间可修改）</dd></div>
+            <div><dt>对外输出</dt><dd>UDP（标准）。PLC、信号灯、OPC UA 等的输出可按需求提供</dd></div>
+          </dl>
+          <p class="feature-link">点击图 0 的“危险区域”按钮，可以查看在验证数据中放置一个假设区域时的判定结果。</p>
+          <aside class="notice">
+            <strong>安全用途的定位</strong>
+            <p>MVT-3D 不能替代急停装置、安全护栏、安全激光扫描仪等安全装置。请将其作为尽早提示有人进入的辅助监测手段，与现有安全措施配合使用。</p>
+          </aside>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 252" role="img" aria-label="危险区域判定。把人视为从地面到头部的线段，与区域重叠即判定为闯入">
+              <path d="M40 215V50M36 215h4M36 160h4M36 105h4M36 50h4" class="ln-sub"/>
+              <text x="30" y="219" text-anchor="end" class="t-sm">0</text>
+              <text x="30" y="164" text-anchor="end" class="t-sm">1</text>
+              <text x="30" y="109" text-anchor="end" class="t-sm">2</text>
+              <text x="30" y="54" text-anchor="end" class="t-sm">3 m</text>
+              <path d="M44 215H540" class="ln"/>
+              <path d="M56 215l-8 8M80 215l-8 8M104 215l-8 8M128 215l-8 8M152 215l-8 8M176 215l-8 8M200 215l-8 8M224 215l-8 8M248 215l-8 8M272 215l-8 8M296 215l-8 8M320 215l-8 8M344 215l-8 8M368 215l-8 8M392 215l-8 8M416 215l-8 8M440 215l-8 8M464 215l-8 8M488 215l-8 8M512 215l-8 8M536 215l-8 8" class="ln-rule"/>
+              <!-- area A: low -->
+              <rect x="70" y="160" width="150" height="55" class="fill-alarm ln-alarm"/>
+              <text x="70" y="242" class="t-jp t-sm t-alarm">区域 A　Z 0～1.0 m（机器周围）</text>
+              <path d="M190 215V124" stroke="#b3261e" stroke-opacity="0.22" stroke-width="7"/>
+              <path d="M190 215V160" stroke="#b3261e" stroke-width="4"/>
+              <circle cx="190" cy="124" r="8" class="ln fill-paper"/>
+              <path d="M190 132V172M190 172l-8 43M190 172l8 43M190 141l-12 24M190 141l12 24" class="ln"/>
+              <text x="232" y="186" class="t-jp t-alarm">判定：闯入</text>
+              <text x="232" y="202" class="t-jp t-sm">线段与区域重叠</text>
+              <!-- area B: high -->
+              <rect x="340" y="50" width="170" height="27.5" class="fill-alarm ln-alarm"/>
+              <text x="340" y="42" class="t-jp t-sm t-alarm">区域 B　Z 2.5～3.0 m（高处）</text>
+              <path d="M425 215V124" stroke="#5c5f66" stroke-opacity="0.25" stroke-width="7"/>
+              <circle cx="425" cy="124" r="8" class="ln fill-paper"/>
+              <path d="M425 132V172M425 172l-8 43M425 172l8 43M425 141l-12 24M425 141l12 24" class="ln"/>
+              <path d="M446 116V80M441 116h10M441 80h10" class="ln-sub dash"/>
+              <text x="456" y="102" class="t-jp t-sm">够不到</text>
+              <text x="456" y="186" class="t-jp t-ink">判定：未闯入</text>
+              <text x="456" y="202" class="t-jp t-sm">头部高度 1.7 m</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">图 7</span>判定原理（侧视图）。低矮区域在人踏入范围时报警；高位区域在人升到该高度（登上人字梯或作业平台）时报警。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 05 -->
+      <article class="feature" id="f05">
+        <div class="feature-text">
+          <p class="feature-no">功能 05</p>
+          <h3>6 台同步录制、定时录制</h3>
+          <p>无需停止跟踪即可录制 6 台相机的视频。所有相机都按“同一帧号对应同一时刻”对齐保存，录下的视频可直接用于分析和重新处理。也支持指定开始、结束时间的定时录制。</p>
+          <dl class="specs">
+            <div><dt>时间基准</dt><dd>相机驱动记录的采集时间</dd></div>
+            <div><dt>对齐方式</dt><dd>第 k 帧＝开始时间 + k ÷ 帧率。缺失的帧用前一张图像补齐</dd></div>
+            <div><dt>编码</dt><dd>GPU 硬件编码器（NVENC）</dd></div>
+            <div><dt>对跟踪的影响</dt><dd>录制期间处理速度下降约 4 %</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 236" role="img" aria-label="将 6 台相机的采集时间对齐到统一时间的帧号">
+              <text x="90" y="14" class="t-sm">输出帧 k 的时刻 ＝ T0 + k / fps</text>
+              <g class="ln-rule">
+                <path d="M90 36V196M170 36V196M250 36V196M330 36V196M410 36V196M490 36V196"/>
+              </g>
+              <g class="t-sm" text-anchor="middle">
+                <text x="90" y="31">k=0</text><text x="170" y="31">1</text><text x="250" y="31">2</text><text x="330" y="31">3</text><text x="410" y="31">4</text><text x="490" y="31">5</text>
+              </g>
+              <g class="t-ink"><text x="24" y="56">C1</text><text x="24" y="82">C2</text><text x="24" y="108">C3</text><text x="24" y="134">C4</text><text x="24" y="160">C5</text><text x="24" y="186">C6</text></g>
+              <!-- capture ticks (ink) and snaps to slots (accent) -->
+              <g class="ln">
+                <path d="M84 46v12M174 46v12M247 46v12M337 46v12M405 46v12M492 46v12"/>
+                <path d="M93 72v12M162 72v12M255 72v12M328 72v12M416 72v12M486 72v12"/>
+                <path d="M88 98v12M176 98v12M243 98v12M333 98v12M409 98v12M498 98v12"/>
+                <path d="M98 124v12M167 124v12M252 124v12M324 124v12M414 124v12M488 124v12"/>
+                <path d="M86 150v12M172 150v12M335 150v12M403 150v12M493 150v12"/>
+                <path d="M95 176v12M165 176v12M257 176v12M326 176v12M412 176v12M484 176v12"/>
+              </g>
+              <g class="fill-ink" style="fill:var(--accent)">
+                <circle cx="90" cy="52" r="2.6"/><circle cx="170" cy="52" r="2.6"/><circle cx="250" cy="52" r="2.6"/><circle cx="330" cy="52" r="2.6"/><circle cx="410" cy="52" r="2.6"/><circle cx="490" cy="52" r="2.6"/>
+                <circle cx="90" cy="78" r="2.6"/><circle cx="170" cy="78" r="2.6"/><circle cx="250" cy="78" r="2.6"/><circle cx="330" cy="78" r="2.6"/><circle cx="410" cy="78" r="2.6"/><circle cx="490" cy="78" r="2.6"/>
+                <circle cx="90" cy="104" r="2.6"/><circle cx="170" cy="104" r="2.6"/><circle cx="250" cy="104" r="2.6"/><circle cx="330" cy="104" r="2.6"/><circle cx="410" cy="104" r="2.6"/><circle cx="490" cy="104" r="2.6"/>
+                <circle cx="90" cy="130" r="2.6"/><circle cx="170" cy="130" r="2.6"/><circle cx="250" cy="130" r="2.6"/><circle cx="330" cy="130" r="2.6"/><circle cx="410" cy="130" r="2.6"/><circle cx="490" cy="130" r="2.6"/>
+                <circle cx="90" cy="156" r="2.6"/><circle cx="170" cy="156" r="2.6"/><circle cx="330" cy="156" r="2.6"/><circle cx="410" cy="156" r="2.6"/><circle cx="490" cy="156" r="2.6"/>
+                <circle cx="90" cy="182" r="2.6"/><circle cx="170" cy="182" r="2.6"/><circle cx="250" cy="182" r="2.6"/><circle cx="330" cy="182" r="2.6"/><circle cx="410" cy="182" r="2.6"/><circle cx="490" cy="182" r="2.6"/>
+              </g>
+              <circle cx="250" cy="156" r="3.6" class="fill-paper ln-alarm"/>
+              <path d="M174 156H244" class="ln-alarm dash"/>
+              <text x="260" y="171" class="t-jp t-sm t-alarm">缺失 → 用前一帧补齐</text>
+              <g class="t-jp t-sm">
+                <path d="M90 212v10" class="ln"/><text x="98" y="221">相机采集时间</text>
+                <circle cx="236" cy="217" r="2.6" style="fill:var(--accent)"/><text x="244" y="221">分配到输出帧</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">图 8</span>把各相机参差不齐的采集时间对齐到统一时间。所有相机的文件帧数都相同。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 06 -->
+      <article class="feature" id="f06">
+        <div class="feature-text">
+          <p class="feature-no">功能 06</p>
+          <h3>与外部系统对接</h3>
+          <p>每帧通过 UDP 以 JSON 格式发送跟踪结果。接收端不需要 ROS，Python、C#（Unity）、C++ 等任何能接收 UDP 的环境都可以使用。支持同时发送到多个目标地址，也支持组播。</p>
+          <dl class="specs">
+            <div><dt>输出格式</dt><dd>UDP（JSON）、CSV 文件、ROS 2 话题</dd></div>
+            <div><dt>发送内容</dt><dd>ID、位置、速度、观测状态、跟踪持续时间、序号（用于检测丢失）</dd></div>
+            <div><dt>发送对象</dt><dd>最近 0.5 秒内实际观测到的人（可修改）</dd></div>
+            <div><dt>接收示例</dt><dd>附带只用 Python 标准库即可运行的接收程序</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+<pre class="code"><span class="c">// 1 帧的 UDP 数据（示例）</span>
+{
+  <span class="k">"v"</span>: 1,
+  <span class="k">"type"</span>: "multicam_tracked_persons",
+  <span class="k">"seq"</span>: 18342,
+  <span class="k">"stamp"</span>: 1764573610.214,
+  <span class="k">"units"</span>: "mm",
+  <span class="k">"coord"</span>: "world",
+  <span class="k">"persons"</span>: [
+    { <span class="k">"gid"</span>: 3, <span class="k">"x"</span>: -4060, <span class="k">"y"</span>: 4975, <span class="k">"z"</span>: 1625,
+      <span class="k">"vx"</span>: -412, <span class="k">"vy"</span>: 38, <span class="k">"vz"</span>: 0,
+      <span class="k">"missed"</span>: 0, <span class="k">"age"</span>: 1234 },
+    { <span class="k">"gid"</span>: 7, <span class="k">"x"</span>: -1820, <span class="k">"y"</span>: 2210, <span class="k">"z"</span>: 1172,
+      <span class="k">"vx"</span>: 6, <span class="k">"vy"</span>: -3, <span class="k">"vz"</span>: 0,
+      <span class="k">"missed"</span>: 0, <span class="k">"age"</span>: 5210 }
+  ]
+}</pre>
+          <figcaption><span class="fig-no">图 9</span>发送数据示例。x、y、z 为房间坐标系中的位置（mm），vx、vy、vz 为速度（mm/s）。全部字段见<a href="tech.html#output">技术详情</a>。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 07 -->
+      <article class="feature" id="f07">
+        <div class="feature-text">
+          <p class="feature-no">功能 07</p>
+          <h3>用于设置和启动的启动器</h3>
+          <p>相机分配、检测与跟踪设置、录制、危险区域，都可以在 1 个界面中设置并启动。改过默认值的项目以彩色显示，一眼就能看出改了哪里。整套设置可保存为预设。</p>
+          <dl class="specs">
+            <div><dt>相机分配</dt><dd>根据 USB 接口自动识别</dd></div>
+            <div><dt>设置项</dt><dd>约 150 项（每项都有说明）</dd></div>
+            <div><dt>运行中的操作</dt><dd>开始、停止、定时录制，修改危险区域，筛选日志</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 560 290" role="img" aria-label="启动器界面结构图。左侧为设置页列表，中间为设置项，右侧为运行面板">
+              <rect x="10" y="10" width="540" height="270" class="ln fill-paper"/>
+              <path d="M10 34H550M132 34V280M400 34V280" class="ln"/>
+              <text x="22" y="27" class="t-jp t-sm t-ink">MVT-3D 启动器</text>
+              <g class="t-jp t-sm">
+                <text x="22" y="58">相机与输入</text>
+                <text x="22" y="84">检测</text><text x="116" y="84" text-anchor="end" class="t-accent">2</text>
+                <text x="22" y="110">多视角关联</text>
+                <rect x="11" y="122" width="121" height="24" class="fill-accent"/><path d="M11 122V146" stroke="var(--accent)" stroke-width="3"/>
+                <text x="22" y="138" class="t-ink">3D 跟踪</text><text x="116" y="138" text-anchor="end" class="t-accent">2</text>
+                <text x="22" y="164">人脸比对</text>
+                <text x="22" y="190">输出</text>
+                <text x="22" y="216">录制</text>
+                <text x="22" y="242">危险区域</text>
+              </g>
+              <g class="t-jp t-sm">
+                <text x="146" y="58">跟踪门限</text><rect x="300" y="46" width="86" height="18" class="ln-rule"/><text x="306" y="59" class="t-ink">1500 mm</text>
+                <rect x="133" y="70" width="267" height="26" class="fill-accent"/>
+                <text x="146" y="88" class="t-ink">新 ID 确认</text><rect x="300" y="76" width="86" height="18" class="ln-accent"/><text x="306" y="89" class="t-accent">1.5 s</text>
+                <text x="146" y="118">休眠到删除</text><rect x="300" y="106" width="86" height="18" class="ln-rule"/><text x="306" y="119" class="t-ink">30 s</text>
+                <rect x="133" y="130" width="267" height="26" class="fill-accent"/>
+                <text x="146" y="148" class="t-ink">外观保留时间</text><rect x="300" y="136" width="86" height="18" class="ln-accent"/><text x="306" y="149" class="t-accent">300 s</text>
+                <text x="146" y="178">ID 编号复用</text><rect x="300" y="166" width="86" height="18" class="ln-rule"/><text x="306" y="179" class="t-ink">ON</text>
+                <text x="146" y="208">去除外观均值</text><rect x="300" y="196" width="86" height="18" class="ln-rule"/><text x="306" y="209" class="t-ink">ON</text>
+                <text x="146" y="262" class="t-accent">彩色＝已修改默认值</text>
+              </g>
+              <g class="t-jp t-sm">
+                <rect x="412" y="46" width="60" height="22" class="ln"/><text x="442" y="61" text-anchor="middle" class="t-ink">开始</text>
+                <rect x="478" y="46" width="60" height="22" class="ln-rule"/><text x="508" y="61" text-anchor="middle">停止</text>
+                <text x="412" y="94" class="t-ink">录制</text>
+                <rect x="412" y="102" width="126" height="22" class="ln-rule"/><text x="420" y="117">● 开始录制</text>
+                <text x="412" y="150" class="t-ink">危险区域</text>
+                <text x="412" y="170">无异常</text>
+                <text x="412" y="204" class="t-ink">日志</text>
+              </g>
+              <path d="M412 216H530M412 228H506M412 240H522M412 252H498M412 264H516" class="ln-rule"/>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">图 10</span>启动器界面结构（示意图）。在左侧列表中选择设置页，在右侧面板查看运行、录制和报警状态。</figcaption>
+        </figure>
+      </article>
+
+      <!-- 08 -->
+      <article class="feature" id="f08">
+        <div class="feature-text">
+          <p class="feature-no">功能 08</p>
+          <h3>用棋盘格标定板标定相机</h3>
+          <p>使用打印的棋盘格标定板，分 3 步求出相机布局：①每台相机的镜头特性；②相邻相机之间的位置关系；③对整体同时进行调整的优化。把相机连成 1 圈时产生的偏差（闭环误差）可用来检验标定精度。</p>
+          <dl class="specs">
+            <div><dt>闭环误差</dt><dd>0.49° ／ 38 mm（以往的方法约 8° ／ 1.1 m）</dd></div>
+            <div><dt>重投影误差</dt><dd>RMS 1.05 px（整体优化后）</dd></div>
+            <div><dt>标定板</dt><dd>角点 9×6，方格 57 mm</dd></div>
+            <div><dt>操作</dt><dd>按界面提示拍摄的引导式工具</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-fig">
+          <div class="fig-frame">
+            <svg class="dg" viewBox="0 0 480 300" role="img" aria-label="6 台相机按相邻两两配对、连成 1 圈的标定结构。在 C1 与 C6 之间检验闭环误差">
+              <path d="M70 240L240 250L410 240L410 60L240 50L70 60" class="ln"/>
+              <path d="M70 60L70 240" class="ln-accent dash"/>
+              <g class="fill-ink">
+                <rect x="65" y="235" width="10" height="10"/><rect x="235" y="245" width="10" height="10"/><rect x="405" y="235" width="10" height="10"/>
+                <rect x="405" y="55" width="10" height="10"/><rect x="235" y="45" width="10" height="10"/><rect x="65" y="55" width="10" height="10"/>
+              </g>
+              <rect x="400" y="230" width="20" height="20" class="ln"/>
+              <g class="t-ink">
+                <text x="56" y="262" text-anchor="end">C1</text><text x="240" y="276" text-anchor="middle">C2</text><text x="424" y="262">C3</text>
+                <text x="424" y="56">C4</text><text x="240" y="36" text-anchor="middle">C5</text><text x="56" y="56" text-anchor="end">C6</text>
+              </g>
+              <text x="424" y="278" class="t-jp t-sm">基准</text>
+              <g class="t-sm">
+                <text x="155" y="262" text-anchor="middle">1.22 px</text>
+                <text x="325" y="262" text-anchor="middle">1.12 px</text>
+                <text x="400" y="154" text-anchor="end">0.97 px</text>
+                <text x="325" y="44" text-anchor="middle">0.95 px</text>
+                <text x="155" y="44" text-anchor="middle">0.86 px</text>
+              </g>
+              <text x="84" y="142" class="t-jp t-sm t-accent">闭环检验</text>
+              <text x="84" y="160" class="t-accent">0.49° / 38 mm</text>
+              <text x="240" y="154" class="t-jp t-sm" text-anchor="middle">整体优化后</text>
+              <text x="240" y="172" class="t-sm" text-anchor="middle">RMS 1.05 px</text>
+            </svg>
+          </div>
+          <figcaption><span class="fig-no">图 11</span>验证环境中的标定结构。将相邻相机对（实线，数值为各相机对的重投影误差）连成 1 圈，用 C1–C6 之间的偏差检验精度。以 C3 为基准，由全部相机的位置确定地面和坐标轴。</figcaption>
+        </figure>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 05 performance ───────── -->
+<section class="section alt" id="performance">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">06</span><h2>性能<wbr>（实测值）</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">所有数值均为验证环境中的实测结果，并附测量条件。</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">项目</th><th scope="col" class="n">数值</th><th scope="col">条件</th></tr></thead>
+          <tbody>
+            <tr class="em"><th scope="row">3D 位置精度</th><td class="n">约 50 mm</td><td class="cond">以 2D 激光雷达（激光扫描仪）和激光测距仪测得的位置为基准，在验证环境中实测</td></tr>
+            <tr><th scope="row">3D 结果更新频率</th><td class="n">11.6 次/秒</td><td class="cond">5 人，6 台 1920×1080，推理输入 960 px，3,549 帧的平均值</td></tr>
+            <tr><th scope="row">从拍摄到 3D 输出的延迟</th><td class="n">平均 351 ms<br>P95 455 ms</td><td class="cond">同上</td></tr>
+            <tr><th scope="row">ID 一致性（IDF1）</th><td class="n">0.85</td><td class="cond">5 人，3 段带真值标注片段的平均值。评估用固定配置※</td></tr>
+            <tr><th scope="row">跟踪精度（MOTA）</th><td class="n">0.89</td><td class="cond">同上</td></tr>
+            <tr><th scope="row">ID 切换</th><td class="n">6.7 次</td><td class="cond">每 1,000 帧，同上</td></tr>
+            <tr><th scope="row">分配的 ID 数</th><td class="n">5.0</td><td class="cond">实际人数为 5 人（无多余 ID）</td></tr>
+            <tr><th scope="row">相机标定的闭环误差</th><td class="n">0.49° / 38 mm</td><td class="cond">6 台连成 1 圈时的偏差</td></tr>
+            <tr><th scope="row">GPU 显存占用</th><td class="n">0.83 GiB</td><td class="cond">峰值，RTX 5070 Ti（16 GB）</td></tr>
+          </tbody>
+          <caption>※ 为保证可复现性，评估时关闭了部分新功能（如 2026 年 10 月以后加入的 ID 保持机制）。推理输入设为 1280 px 的高精度配置下，更新频率下降约 25 %。</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 07 compare ───────── -->
+<section class="section wide" id="compare">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">07</span><h2>与其他方式的对比</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">获取人员位置的方法有好几种。MVT-3D 采用多视角相机方式，最大的特点是同时满足 3 点：“无需佩戴任何设备”“能获得含高度的三维位置和姿态”“遮挡或交叉时 ID 不中断”。</p>
+      <div class="table-scroll">
+        <table class="data compare">
+          <thead><tr>
+            <th scope="col">项目</th>
+            <th scope="col" class="col-us">MVT-3D<br><small>多视角相机</small></th>
+            <th scope="col">标签方式<br><small>UWB、信标</small></th>
+            <th scope="col">AI 相机<br><small>1 台</small></th>
+            <th scope="col">激光雷达<br><small>2D 扫描</small></th>
+            <th scope="col">动作捕捉<br><small>标记点式</small></th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row">需佩戴的设备</th>
+              <td class="col-us"><b class="mk">◎</b><span>无需</span></td>
+              <td><b class="mk">×</b><span>每人都要佩戴标签</span></td>
+              <td><b class="mk">◎</b><span>无需</span></td>
+              <td><b class="mk">◎</b><span>无需</span></td>
+              <td><b class="mk">×</b><span>需穿动捕服、贴标记点</span></td></tr>
+            <tr><th scope="row">三维位置</th>
+              <td class="col-us"><b class="mk">◎</b><span>含高度的 3D</span></td>
+              <td><b class="mk">○</b><span>主要是地面位置</span></td>
+              <td><b class="mk">△</b><span>推算地面位置</span></td>
+              <td><b class="mk">△</b><span>扫描平面内的 2D</span></td>
+              <td><b class="mk">◎</b><span>3D</span></td></tr>
+            <tr><th scope="row">姿态（骨骼）</th>
+              <td class="col-us"><b class="mk">◎</b><span>17 个关节的 3D 骨骼</span></td>
+              <td><b class="mk">×</b><span>无法获取</span></td>
+              <td><b class="mk">○</b><span>画面中的 2D 骨骼</span></td>
+              <td><b class="mk">×</b><span>无法获取</span></td>
+              <td><b class="mk">◎</b><span>高精度</span></td></tr>
+            <tr><th scope="row">物体或他人遮挡</th>
+              <td class="col-us"><b class="mk">◎</b><span>6 个方向互相补位</span></td>
+              <td><b class="mk">○</b><span>金属附近有误差</span></td>
+              <td><b class="mk">×</b><span>被挡住就中断</span></td>
+              <td><b class="mk">△</b><span>看不到前面的人身后</span></td>
+              <td><b class="mk">○</b><span>用大量相机补位</span></td></tr>
+            <tr><th scope="row">交叉、衣着相似时的 ID</th>
+              <td class="col-us"><b class="mk">◎</b><span>综合位置、跟踪编号、外观、人脸判断</span></td>
+              <td><b class="mk">◎</b><span>每个标签唯一</span></td>
+              <td><b class="mk">×</b><span>容易互换</span></td>
+              <td><b class="mk">×</b><span>仅凭轮廓无法区分</span></td>
+              <td><b class="mk">○</b><span>靠标记点布置区分</span></td></tr>
+            <tr><th scope="row">位置精度</th>
+              <td class="col-us"><b class="mk">○</b><span>约 50 mm</span></td>
+              <td><b class="mk">△</b><span>10～30 cm 左右</span></td>
+              <td><b class="mk">△</b><span>距离越远越低</span></td>
+              <td><b class="mk">○</b><span>几 cm</span></td>
+              <td><b class="mk">◎</b><span>1 mm 以下</span></td></tr>
+            <tr><th scope="row">人数增加时</th>
+              <td class="col-us"><b class="mk">◎</b><span>无需额外工作</span></td>
+              <td><b class="mk">△</b><span>按人数分发标签、充电</span></td>
+              <td><b class="mk">△</b><span>重叠增多，跟踪中断</span></td>
+              <td><b class="mk">△</b><span>重叠增多，跟踪中断</span></td>
+              <td><b class="mk">×</b><span>仅限被测人员</span></td></tr>
+            <tr><th scope="row">现场运行</th>
+              <td class="col-us"><b class="mk">◎</b><span>照常作业即可</span></td>
+              <td><b class="mk">△</b><span>忘戴、没电</span></td>
+              <td><b class="mk">◎</b><span>照常作业即可</span></td>
+              <td><b class="mk">◎</b><span>照常作业即可</span></td>
+              <td><b class="mk">×</b><span>需要专用环境和准备</span></td></tr>
+            <tr><th scope="row">视频的处理</th>
+              <td class="col-us"><b class="mk">○</b><span>在电脑内处理，对外只输出坐标</span></td>
+              <td><b class="mk">◎</b><span>无视频</span></td>
+              <td><b class="mk">△</b><span>部分产品会上传云端</span></td>
+              <td><b class="mk">◎</b><span>无视频</span></td>
+              <td><b class="mk">○</b><span>只有测量用的视频</span></td></tr>
+          </tbody>
+          <caption>◎ 非常好　○ 好　△ 视条件可行　× 不适合。对其他方式的评价基于一般产品的特点，具体产品之间会有差异。</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 06 scenes ───────── -->
+<section class="section" id="scenes">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">08</span><h2>应用场景</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">“已在同等环境中验证”指已在与验证录像相近的条件下确认过运行。“预期用途”指我们认为现有功能可以实现的用法。</p>
+      <ul class="scenes">
+        <li>
+          <div class="scene-head"><h3>制造现场的安全管理</h3><span class="status assumed">预期用途</span></div>
+          <p>在机床或机器人周围设置危险区域，有人进入立即提示。还可以指定高度范围，把地面作业区和平台上的作业区分开处理。</p>
+          <ul class="uses"><li>3D 位置跟踪</li><li>危险区域</li><li>UDP 对接</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>工厂、仓库的动线分析</h3><span class="status assumed">预期用途</span></div>
+          <p>记录作业人员的移动路线，以及在哪里停留了多久，可作为调整布局、改进作业流程的依据。</p>
+          <ul class="uses"><li>3D 位置跟踪</li><li>CSV 输出</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>研究机构的行为测量</h3><span class="status verified">已在同等环境中验证</span></div>
+          <p>可同时记录多人的位置、骨骼和 6 台相机的同步视频。实验结束后，还能用同一段视频重新处理，比较不同条件。</p>
+          <ul class="uses"><li>同步录制</li><li>3D 骨骼</li><li>录像重新处理</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>掌握办公室、教室的在座情况</h3><span class="status verified">已在同等环境中验证</span></div>
+          <p>已在 17 人就座的房间中确认 ID 保持和人脸比对修正的效果。可用于掌握座位使用情况和停留时间。</p>
+          <ul class="uses"><li>3D 位置跟踪</li><li>人脸比对</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>与机器人、AGV 协同</h3><span class="status assumed">预期用途</span></div>
+          <p>通过 UDP 把人员位置和速度发送给机器人，用于判断人靠近时是否减速或停止。</p>
+          <ul class="uses"><li>3D 位置跟踪</li><li>UDP 对接</li></ul>
+        </li>
+        <li>
+          <div class="scene-head"><h3>店铺、展会的访客分析</h3><span class="status assumed">预期用途</span></div>
+          <p>掌握访客的动线和人群聚集的位置。也可以关闭人脸比对，只处理位置和 ID。</p>
+          <ul class="uses"><li>3D 位置跟踪</li><li>CSV 输出</li></ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 07 roadmap ───────── -->
+<section class="section" id="roadmap">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">09</span><h2>未来规划</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">以 3D 骨骼和带 ID 的位置数据为基础，我们考虑向以下功能和用途拓展。</p>
+      <div class="table-scroll">
+        <table class="data wide">
+          <thead><tr><th scope="col">项目</th><th scope="col">内容</th><th scope="col">状态</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Windows 版</th><td>开发可在 Windows 上运行的版本，让没有 Linux 运维条件的现场也容易导入。</td><td><span class="status dev">计划开发</span></td></tr>
+            <tr><th scope="row">与外部设备对接</th><td>根据现场设备，提供面向 PLC、信号灯、OPC UA 等的输出。</td><td><span class="status custom">可定制</span></td></tr>
+            <tr><th scope="row">跌倒、异常姿态检测</th><td>根据 3D 骨骼检测倒地、蜷缩等姿态并发出提示。</td><td><span class="status study">研究中</span></td></tr>
+            <tr><th scope="row">作业姿势评估</th><td>把弯腰角度、抬臂方式等数值化，自动完成 REBA、RULA 等人因工程评估。</td><td><span class="status idea">构想</span></td></tr>
+            <tr><th scope="row">熟练工动作的数值化</th><td>在同一坐标系中比较熟练工与新手的动作，呈现差异，帮助技能传承。</td><td><span class="status idea">构想</span></td></tr>
+            <tr><th scope="row">与数字孪生对接</th><td>将位置和骨骼流式传输到 Unity、Unreal Engine。也在研究通过 MQTT、OPC UA 接入工厂系统。</td><td><span class="status study">研究中</span></td></tr>
+            <tr><th scope="row">支持更大空间、更多人数</th><td>通过增加相机或多台电脑分布式处理，按需求配置空间大小和人数。同时推进对支持 PoE、PTP 同步的网络相机的适配。</td><td><span class="status custom">可定制</span></td></tr>
+            <tr><th scope="row">移植到小型设备</th><td>在 NVIDIA Jetson 等小型设备上运行，减少安装所需的器材。</td><td><span class="status idea">构想</span></td></tr>
+            <tr><th scope="row">与激光雷达融合</th><td>结合 2D 激光雷达的距离数据，弥补暗处和死角多的场所。</td><td><span class="status prototype">已有原型</span></td></tr>
+            <tr><th scope="row">与环境传感器融合</th><td>将 CO2、温湿度、粉尘等数值与人员位置结合，同时看到“哪里有几个人、空气状况如何”。</td><td><span class="status prototype">已有原型</span></td></tr>
+            <tr><th scope="row">用于养老护理、康复</th><td>用于看护，以及步幅、步速等步态分析。</td><td><span class="status idea">构想</span></td></tr>
+            <tr><th scope="row">仅记录骨骼的模式</th><td>不保留视频，只保存坐标和骨骼。面向需要保护隐私的场所。</td><td><span class="status idea">构想</span></td></tr>
+          </tbody>
+          <caption>计划开发：已列入开发计划　可定制：根据需求提供　已有原型：传感器读取等部分功能已做出原型　研究中：正在研究实现方式　构想：尚处于设想阶段</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 08 specs ───────── -->
+<section class="section alt" id="specs">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">10</span><h2>运行环境</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">以下为验证时使用的配置。所需性能随相机数量和空间大小而变化。</p>
+      <div class="table-scroll">
+        <table class="data">
+          <tbody>
+            <tr><th scope="row">OS</th><td>Ubuntu 22.04 LTS（计划开发 Windows 版）</td></tr>
+            <tr><th scope="row">中间件</th><td>ROS 2 Humble</td></tr>
+            <tr><th scope="row">CPU</th><td>Intel Core Ultra 7 265K 或同等以上</td></tr>
+            <tr><th scope="row">GPU</th><td>NVIDIA GeForce RTX 5070 Ti（16 GB）或同等以上</td></tr>
+            <tr><th scope="row">内存</th><td>32 GB 以上</td></tr>
+            <tr><th scope="row">相机</th><td>6 台 USB 相机（1920×1080，30 fps）。验证机型：Arducam B0459</td></tr>
+            <tr><th scope="row">安装</th><td>沿墙安装，高度 2.5～2.7 m。保证房间任何位置都能被 2 台以上相机看到</td></tr>
+            <tr><th scope="row">标定工具</th><td>棋盘格标定板（角点 9×6，方格 57 mm）</td></tr>
+            <tr><th scope="row">测量范围</th><td>验证环境为约 9.3 × 9.3 m、高 3 m 的室内。空间大小可按需求配置</td></tr>
+            <tr><th scope="row">人数</th><td>验证环境中室内最多 17 人。人数可按需求配置</td></tr>
+            <tr><th scope="row">输出</th><td>UDP（JSON）、CSV、ROS 2 话题、同步录像（MP4）。PLC、信号灯、OPC UA 等可按需求提供</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 11 privacy ───────── -->
+<section class="section" id="privacy">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">11</span><h2>数据与<wbr>隐私</h2></header>
+    <div class="sec-body">
+      <p class="sec-lead">作为用相机拍摄人员的系统，我们按以下方针处理视频和人脸数据。</p>
+      <dl class="policy">
+        <div><dt>视频</dt><dd>全部在现场的电脑内处理，不发送到外部服务器或云端。只有开始录制时，视频才会保存为文件。</dd></div>
+        <div><dt>对外输出</dt><dd>仅 ID、位置、速度等数值，不含视频、人脸图像和人脸特征。</dd></div>
+        <div><dt>人脸特征</dt><dd>人脸比对只使用由人脸图像计算出的 512 个数值（特征）。不保存人脸图像本身（用于调试的保存功能默认关闭）。</dd></div>
+        <div><dt>保存位置与期限</dt><dd>特征只保存在电脑内存中，不写入文件。每人最多 3 条，该人离开后约 5 分钟自动删除。系统停止时全部清除。</dd></div>
+        <div><dt>不使用人脸比对</dt><dd>一项设置即可完全关闭人脸比对，此时连人脸检测也不进行。ID 保持依靠位置、各相机内跟踪编号和外观。</dd></div>
+        <div><dt>ID 与个人信息</dt><dd>ID 只是编号，不与姓名等个人信息关联。</dd></div>
+      </dl>
+      <p class="policy-note">使用人脸比对时，请按照贵公司的规定和相关法律法规运行，包括向相关人员说明情况、取得同意等。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 09 flow ───────── -->
+<section class="section" id="flow">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">12</span><h2>导入流程</h2></header>
+    <div class="sec-body">
+      <ol class="steps">
+        <li>
+          <h3>需求沟通、现场勘查</h3>
+          <p>确认目的、需要测量的范围和人数，以及可以安装相机的位置。如有图纸或照片，可事先研究相机布置。</p>
+        </li>
+        <li>
+          <h3>PoC（概念验证）</h3>
+          <p>在指定的现场临时安装相机，在真实环境中检验位置精度、ID 保持、报警功能等。周期和配置经双方商议确定。</p>
+        </li>
+        <li>
+          <h3>安装、标定</h3>
+          <p>安装相机，保证房间任何位置都能被 2 台以上拍到，再用棋盘格标定板求出相机特性和位置关系。精度用闭环误差检验。</p>
+        </li>
+        <li>
+          <h3>开始运行、调整</h3>
+          <p>从启动器启动，根据人数和房间情况调整设置。危险区域和输出目标也在这一步设置。</p>
+        </li>
+      </ol>
+      <div class="offer">
+        <div>
+          <h3>提供形式与费用</h3>
+          <p>根据现场情况，提出包含相机和电脑在内的配置方案。测量空间的大小、人数，以及与外部设备的对接（PLC、信号灯、OPC UA 等），也都可按需求提供。</p>
+        </div>
+        <p class="offer-price">费用请咨询</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 10 faq ───────── -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">13</span><h2>常见<wbr>问题</h2></header>
+    <div class="sec-body">
+      <div class="faq">
+        <details>
+          <summary>视频会发送到外部吗？</summary>
+          <div class="answer"><p>不会。视频全部在电脑内处理。对外输出的只有 ID 和坐标（需要时加上速度）。人脸数据的处理方式见<a href="#privacy">数据与隐私</a>。</p></div>
+        </details>
+        <details>
+          <summary>最多能跟踪多少人？</summary>
+          <div class="answer"><p>验证中已在 17 人在场的房间确认过运行。人数和空间大小可按需求配置，包括相机数量和布置。如果相邻人员间距密集到 0.5 m 左右，需要调整布置和设置来应对。</p></div>
+        </details>
+        <details>
+          <summary>相机数量可以改变吗？</summary>
+          <div class="answer"><p>验证配置为 6 台。可根据空间大小、形状和人数，按需求研究相机数量和布置。只要被 2 台以上拍到，就能计算 3D 位置。</p></div>
+        </details>
+        <details>
+          <summary>室外或昏暗场所能用吗？</summary>
+          <div class="answer"><p>目前只在有正常照明的室内做过验证，尚未确认室外或昏暗场所的运行情况。</p></div>
+        </details>
+        <details>
+          <summary>位置精度如何？</summary>
+          <div class="answer"><p>验证环境中的 3D 位置精度约 50 mm，是与 2D 激光雷达（激光扫描仪）和激光测距仪测得的位置比较得出的。相机标定误差以闭环计为 0.49° ／ 38 mm。</p></div>
+        </details>
+        <details>
+          <summary>人进入危险区域后，多少秒报警？</summary>
+          <div class="answer"><p>约 0.55 秒。从拍摄到求出 3D 位置约 0.35 秒，为防止边界附近误报而设的确认时间为 0.2 秒。确认时间可根据用途修改。</p></div>
+        </details>
+        <details>
+          <summary>能用作安全装置（例如让机器停机）吗？</summary>
+          <div class="answer"><p>MVT-3D 不能替代安全装置，预期用作辅助监测。面向 PLC、信号灯、OPC UA 等的输出可按需求提供。</p></div>
+        </details>
+        <details>
+          <summary>能在 Windows 上使用吗？</summary>
+          <div class="answer"><p>目前在 Ubuntu（Linux）上运行，计划开发 Windows 版。</p></div>
+        </details>
+        <details>
+          <summary>费用大概多少？可以先做试点吗？</summary>
+          <div class="answer"><p>配置随空间大小、人数和所需功能而变，需单独报价。费用请咨询。也可以商谈在实际现场验证的 PoC（概念验证）。</p></div>
+        </details>
+        <details>
+          <summary>能用现有的相机吗？</summary>
+          <div class="answer"><p>只要是能通过 USB（UVC）获取 1920×1080 画面的相机，就有可能使用。对网络相机的支持是今后的课题。</p></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 11 contact ───────── -->
+<section class="section alt" id="contact">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">14</span><h2>联系我们</h2></header>
+    <div class="sec-body">
+      <p>如需演示、咨询导入或有技术问题，请发送邮件。</p>
+      <!-- TODO: 実際の連絡先に差し替える -->
+      <a class="contact-mail" href="mailto:contact@example.com">contact@example.com</a>
+      <p>邮件中写明以下内容，便于我们顺利答复。</p>
+      <ul class="contact-list">
+        <li>姓名、所属单位</li>
+        <li>使用场所（房间面积、天花板高度）和大致人数</li>
+        <li>想了解的内容（位置、动线、姿态、闯入检测等）</li>
+        <li>是否希望进行 PoC（概念验证）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© 2026 MVT-3D　·　<a href="tech.html">技术详情</a>　·　<a href="#privacy">数据与隐私</a>　·　<a href="#contact">联系我们</a></p>
+    <p>本页的 3D 数据和图仅使用由验证录像重建的骨骼和坐标制作，不含可识别个人身份的视频。</p>
+  </div>
+</footer>
+
+</body>
+</html>

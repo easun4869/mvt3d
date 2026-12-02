@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical details | MVT-3D</title>
+<meta name="description" content="MVT-3D processing flow, algorithms at each stage, output specifications, evaluation results and known limitations.">
+<meta property="og:title" content="Technical details | MVT-3D">
+<meta property="og:image" content="https://easun4869.github.io/mvt3d/img/og.en.png">
+<meta property="og:locale" content="en_US">
+<link rel="canonical" href="https://easun4869.github.io/mvt3d/en/tech.html">
+<link rel="alternate" hreflang="ja" href="https://easun4869.github.io/mvt3d/tech.html">
+<link rel="alternate" hreflang="en" href="https://easun4869.github.io/mvt3d/en/tech.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://easun4869.github.io/mvt3d/zh/tech.html">
+<link rel="alternate" hreflang="x-default" href="https://easun4869.github.io/mvt3d/tech.html">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="brand-name">MVT-3D</span></a>
+    <nav class="site-nav" id="site-nav" aria-label="Site">
+      <ul>
+        <li><a href="./#benefits">Benefits</a></li>
+        <li><a href="./#features">Features</a></li>
+        <li><a href="./#scenes">Use cases</a></li>
+        <li><a href="./#roadmap">Roadmap</a></li>
+        <li><a href="./#specs">Specs</a></li>
+        <li><a href="./#flow">Deployment</a></li>
+        <li><a href="tech.html" aria-current="page">Technology</a></li>
+        <li><a class="nav-contact" href="./#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <nav class="lang-switch" aria-label="Language">
+      <a href="../tech.html" hreflang="ja" lang="ja" aria-label="日本語"><span class="l-full">日本語</span><span class="l-short">JA</span></a>
+      <a href="tech.html" hreflang="en" lang="en" aria-label="English" aria-current="true"><span class="l-full">English</span><span class="l-short">EN</span></a>
+      <a href="../zh/tech.html" hreflang="zh-Hans" lang="zh-Hans" aria-label="简体中文"><span class="l-full">简体中文</span><span class="l-short">中文</span></a>
+    </nav>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-icon" aria-hidden="true"></span>Menu</button>
+  </div>
+</header>
+<script src="../assets/js/site.js"></script>
+
+<main>
+
+<section class="page-title">
+  <div class="wrap">
+    <p class="hero-kicker">MVT-3D</p>
+    <h1>Technical details</h1>
+    <p>This page covers the processing flow, the algorithm at each stage, the output specifications, evaluation results and known limitations. Unless otherwise noted, all values were measured in the test environment (6 cameras, a room about 9.3 m square).</p>
+  </div>
+</section>
+
+<section class="section" id="contents">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">Contents</span><h2>On this page</h2></header>
+    <div class="sec-body">
+      <ol class="toc">
+        <li><a href="#pipeline">Processing flow and processing time</a></li>
+        <li><a href="#detection">2D skeleton detection and per-camera tracking</a></li>
+        <li><a href="#association">Multi-view association and triangulation</a></li>
+        <li><a href="#tracking">3D tracking and global IDs</a></li>
+        <li><a href="#face">ID correction by face matching</a></li>
+        <li><a href="#skeleton">3D skeleton</a></li>
+        <li><a href="#calibration">Camera calibration</a></li>
+        <li><a href="#zone-rec">Danger zone detection and synchronized recording</a></li>
+        <li><a href="#output">Output specifications</a></li>
+        <li><a href="#evaluation">Evaluation results</a></li>
+        <li><a href="#limits">Known limitations</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- T1 -->
+<section class="section" id="pipeline">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T1</span><h2>Processing flow and processing time</h2></header>
+    <div class="sec-body prose">
+      <p>Processing is split into independent ROS 2 processes (nodes) that pass data to each other over topics. Visualization and logging sit on the receiving end of the tracking results, so stopping them does not affect tracking.</p>
+      <figure class="fig-block">
+        <div class="fig-frame">
+          <svg class="dg" viewBox="0 0 560 470" role="img" aria-label="Node diagram">
+            <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink)"/></marker></defs>
+            <g class="ln fill-paper">
+              <rect x="150" y="10" width="260" height="46"/>
+              <rect x="150" y="100" width="260" height="46"/>
+              <rect x="150" y="190" width="260" height="46"/>
+              <rect x="150" y="280" width="260" height="46"/>
+              <rect x="10" y="390" width="124" height="46"/>
+              <rect x="148" y="390" width="124" height="46"/>
+              <rect x="286" y="390" width="124" height="46"/>
+              <rect x="424" y="390" width="124" height="46"/>
+            </g>
+            <g class="t-ink" text-anchor="middle">
+              <text x="280" y="28">camera_node</text>
+              <text x="280" y="118">detection_node</text>
+              <text x="280" y="208">associator_node</text>
+              <text x="280" y="298">tracker3d_node</text>
+              <text x="72" y="408">viz_client</text>
+              <text x="210" y="408">csv_logger</text>
+              <text x="348" y="408">gid_broadcast</text>
+              <text x="486" y="408">danger_zone</text>
+            </g>
+            <g class="t-jp t-sm" text-anchor="middle">
+              <text x="280" y="47">Capture, JPEG encoding, sync recording</text>
+              <text x="280" y="137">Undistort, 2D pose, ReID, tracking, face</text>
+              <text x="280" y="227">Multi-view association, triangulation</text>
+              <text x="280" y="317">3D tracking, global IDs, face correction</text>
+              <text x="72" y="427">3D view, skeleton</text>
+              <text x="210" y="427">CSV logging</text>
+              <text x="348" y="427">UDP output</text>
+              <text x="486" y="427">Intrusion &amp; alarm</text>
+            </g>
+            <g class="ln" marker-end="url(#ar)">
+              <path d="M280 56V98"/><path d="M280 146V188"/><path d="M280 236V278"/>
+              <path d="M280 326V350H72V388"/><path d="M210 350V388"/><path d="M348 350V388"/><path d="M486 350V388"/>
+            </g>
+            <g class="t-sm t-accent">
+              <text x="288" y="82">/cam{0..5}/image_raw/compressed</text>
+              <text x="288" y="172">/cam{0..5}/detections</text>
+              <text x="288" y="262">/multicam/matches</text>
+              <text x="288" y="344">/multicam/tracked_persons</text>
+            </g>
+            <path d="M410 303H470V123H412" class="ln-sub dash" marker-end="url(#ar)"/>
+            <text x="476" y="208" class="t-jp t-sm">Face capture</text>
+            <text x="476" y="224" class="t-jp t-sm">timing</text>
+            <text x="10" y="462" class="t-jp t-sm">The 4 nodes at the bottom only receive results. Unneeded nodes are not started.</text>
+          </svg>
+        </div>
+        <figcaption><span class="fig-no">Fig. T1</span>Nodes and topics. The dashed line is the path that tells the detection side when to capture faces, based on the state of each ID.</figcaption>
+      </figure>
+
+      <h3>Processing time by stage</h3>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">Stage</th><th scope="col" class="n">Mean</th><th scope="col">Notes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Capture and decoding</th><td class="n">79 ms</td><td class="cond">1080p × 6 images</td></tr>
+            <tr><th scope="row">JPEG encoding</th><td class="n">67 ms</td><td class="cond">For transfer between processes</td></tr>
+            <tr><th scope="row">Undistortion</th><td class="n">9.8 ms</td><td class="cond">6 images, remapped with precomputed maps</td></tr>
+            <tr><th scope="row">2D skeleton detection</th><td class="n">38.7 ms</td><td class="cond">YOLOv8x-pose, 6 images in one batch (6.5 ms per image)</td></tr>
+            <tr><th scope="row">Appearance features (ReID)</th><td class="n">15.0 ms</td><td class="cond">OSNet, all cameras in one batch</td></tr>
+            <tr><th scope="row">Per-camera tracking</th><td class="n">8.6 ms</td><td class="cond">6 cameras</td></tr>
+            <tr><th scope="row">Multi-view association</th><td class="n">4.3 ms</td><td class="cond"></td></tr>
+            <tr><th scope="row">Triangulation</th><td class="n">1.9 ms</td><td class="cond">DLT, 106 times per frame</td></tr>
+            <tr><th scope="row">3D tracking</th><td class="n">0.6 ms</td><td class="cond"></td></tr>
+            <tr class="em"><th scope="row">Capture to 3D output</th><td class="n">351 ms</td><td class="cond">Median 342 ms, P95 455 ms</td></tr>
+          </tbody>
+          <caption>5 people, inference input 960 px, TensorRT FP16, average over 3,549 frames. The difference between the sum of the stages (about 150 ms) and the total is image transfer between processes and waiting time. All computation after detection takes about 7 ms in total, 2 % of the whole.</caption>
+        </table>
+      </div>
+      <p>The cameras themselves capture at 25–30 fps, but 3D results are updated about 11.6 times per second. The 2D detection stage sets the processing speed. GPU memory use peaks at 0.83 GiB, and the detection process uses about 3.1 GiB of main memory.</p>
+    </div>
+  </div>
+</section>
+
+<!-- T2 -->
+<section class="section" id="detection">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T2</span><h2>2D skeleton detection and per-camera tracking</h2></header>
+    <div class="sec-body prose">
+      <h3>Skeleton detection</h3>
+      <ul>
+        <li>YOLOv8x-pose runs on TensorRT (FP16). Combining the images from all 6 cameras into one inference makes efficient use of the GPU.</li>
+        <li>Only person detections with a confidence of 0.5 or higher, and joints with 0.4 or higher, are used.</li>
+        <li>Each person's representative point (the point used to compute the 3D position) is the nose. If the nose is not visible, another head joint is used instead, and if none is available, the top edge of the bounding box. Such points are marked as "estimated points", and later stages apply stricter checks to them.</li>
+      </ul>
+      <h3>Per-camera tracking</h3>
+      <ul>
+        <li>BoT-SORT gives each person in a camera's image a number (local ID). Appearance features are computed with OSNet (512 dimensions) for all cameras in one batch.</li>
+        <li>Association runs in 2 stages. Weak detections with a confidence of 0.1–0.5 are used only to continue existing numbers and never create new ones. This makes the numbers of half-hidden people less likely to break off.</li>
+        <li>The cameras are fixed, so camera motion compensation is disabled.</li>
+      </ul>
+      <p>Compared with StrongSORT, which was used before, new local IDs decreased by 48 % in a recording with 5 people and by 30 % in recordings with 10 or more people. In recordings with 10 or more people, tracking computation time also fell from 13 ms to 6 ms per frame.</p>
+    </div>
+  </div>
+</section>
+
+<!-- T3 -->
+<section class="section" id="association">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T3</span><h2>Multi-view association and triangulation</h2></header>
+    <div class="sec-body prose">
+      <p>This stage decides which of the people detected by each camera are the same person and computes their 3D position. Each detection in the reference camera (C3) is paired with detections from the other cameras, and only pairs that meet all 4 of the following conditions are kept.</p>
+      <ol>
+        <li>The angle between the two cameras' lines of sight is 1° or more (nearly parallel lines of sight cannot fix a position)</li>
+        <li>The appearance feature similarity is 0.50 or higher</li>
+        <li>The point triangulated from the 2 cameras lies inside the room and in front of both cameras</li>
+        <li>When that point is projected back into each camera, the offset is within 160 px (within 60 px if an estimated point is involved)</li>
+      </ol>
+      <p>The remaining 3D candidates are grouped into one per person with the Hungarian method (radius 1.5 m), and those that agree across 2 or more cameras are output as 3D points. Each point records which local ID in which camera it was built from, and the 3D tracking stage uses this as a cue for the ID.</p>
+      <p>For rooms with many people, you can also choose to build candidates from every camera pair, or a setting where a new ID requires agreement from 3 or more cameras and 2 cameras can only update an existing ID.</p>
+    </div>
+  </div>
+</section>
+
+<!-- T4 -->
+<section class="section" id="tracking">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T4</span><h2>3D tracking and global IDs</h2></header>
+    <div class="sec-body prose">
+      <h3>Basic tracking</h3>
+      <ul>
+        <li>A constant-velocity Kalman filter (6 dimensions: position and velocity) predicts each person's position. Candidates are narrowed down by Mahalanobis distance and then assigned with the Hungarian method.</li>
+        <li>A new ID is given only to a candidate that has been observed continuously for 1.5 seconds (N-of-M). This keeps brief "ghosts" from false detections from becoming IDs.</li>
+        <li>When a person is lost, the system predicts their position and waits, then puts them into a "dormant" state. If they are observed nearby (within 250 mm) within 30 seconds, they return with the same ID.</li>
+      </ul>
+      <h3>Mechanisms that protect IDs</h3>
+      <ul>
+        <li><strong>Local ID voting:</strong> If a camera's local ID is the same as before, that assignment is preferred. Assignments that conflict with another person's local ID are penalized, and strongly conflicting ones are rejected. IDs jumping to another person fell from 12.8 → 3.3 per minute in a recording with 5 people and from 160 → 32 per minute in recordings with 10 or more people.</li>
+        <li><strong>Appearance matching:</strong> In the same room under the same lighting, everyone's appearance features tend to have similar values. The average of everyone is therefore subtracted before similarity is computed. This lowered the median similarity between different people from 0.69 to −0.27.</li>
+        <li><strong>Appearance bank:</strong> The appearance of people who have left is kept for 5 minutes, and a newly appearing person who matches strongly takes over the previous ID. For people who returned after 30, 60 and 120 seconds, the ID was correctly taken over 67, 44 and 33 % of the time, and an ID was wrongly passed to a different person 3.9 % of the time.</li>
+        <li>ID numbers are reused once their dormant period has passed. External systems can tell that it is a different person when the duration (age) becomes smaller.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- T5 -->
+<section class="section" id="face">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T5</span><h2>ID correction by face matching</h2></header>
+    <div class="sec-body prose">
+      <p>Appearance features mainly reflect clothing, so they cannot tell apart two people in similar clothing who cross. Face matching fills this gap. It is not used all the time, only in situations where IDs are likely to get swapped.</p>
+      <h3>Capture and registration</h3>
+      <ul>
+        <li>Face detection uses SCRFD-500M, and face features use ArcFace (ResNet-50, 512 dimensions). They run in a separate thread, so they add less than 1 ms to the main processing.</li>
+        <li>Using the eye and nose positions from the skeleton, only faces that are facing forward and large enough are captured. Faces with a quality of 0.6 or higher (an eye distance of about 28 px, within about 2.9 m of the camera) can be used for corrections right away.</li>
+        <li>Once an ID has been stable for 3 seconds or more, one face image is captured per second, and the face is registered when 2 of them agree (up to 3 images).</li>
+      </ul>
+      <h3>When matching runs</h3>
+      <ul>
+        <li>Normally once every 10 seconds.</li>
+        <li>When two people who were apart come within 1.5 m of each other, when someone walks fast nearby (0.7 m/s or more), or when an ID is recovered or reassigned, the IDs involved are matched every 1 second for 5 seconds.</li>
+        <li>People who sit next to each other the whole time are not matched just because they are close.</li>
+      </ul>
+      <h3>Decision and correction</h3>
+      <ul>
+        <li>A similarity of 0.45 or higher counts as a match, and below 0.25 as a mismatch. In a test recording with 17 people, the bottom 5 % of same-person similarities was 0.48–0.52 and the top 5 % of different-person similarities was 0.26–0.33.</li>
+        <li>The types of correction are swapping two IDs, moving to a free ID, restoring a previous ID, and splitting off as a different person. When the evidence is weak, the case is only recorded as "suspect", and the correction is made when it agrees twice, with a re-check 1 second later.</li>
+        <li>Processing time of the detection stage was 104 ms without face matching and 107 ms with it.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- T6 -->
+<section class="section" id="skeleton">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T6</span><h2>3D skeleton</h2></header>
+    <div class="sec-body prose">
+      <p>The skeleton is computed in the display-side process, so the tracking process and the data format are unchanged. Only 2D joints from the cameras that the 3D tracker has associated with that person are used.</p>
+      <ol>
+        <li>Confidence is checked for each group of joints, and left/right mix-ups are corrected for each camera. A camera in which another person's joints are mixed in is excluded from that person's computation.</li>
+        <li>Triangulation uses confidence-weighted DLT, and outliers are removed by recomputing with one camera left out at a time.</li>
+        <li>Each person's bone lengths are estimated (starting from a typical build, within ±25 %), and joint angles are checked in a coordinate system based on the torso. Knees bending backward, unnatural backward swings of the hips or shoulders and similar poses are rejected.</li>
+        <li>Position, torso orientation and the direction of each bone are smoothed separately with One-Euro filters. Bone lengths are fixed at their estimated values, so they do not stretch or shrink on screen.</li>
+      </ol>
+      <p>When an arm or leg goes out of view, its last reliable direction is held relative to the torso for up to 1 second, then faded out. When a wrist or ankle is visible in only one camera, its position is found from where the line of sight meets a sphere whose radius is the bone length.</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">Metric</th><th scope="col" class="n">Before</th><th scope="col" class="n">After</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Share of displayed poses that violate body constraints</th><td class="n">35 %</td><td class="n">0 %</td></tr>
+            <tr><th scope="row">Sudden position jumps</th><td class="n">—</td><td class="n">60–80 % fewer</td></tr>
+            <tr><th scope="row">Variation in displayed bone lengths</th><td class="n">—</td><td class="n">75 % less</td></tr>
+            <tr><th scope="row">Drop in share of skeletons displayed</th><td class="n">—</td><td class="n">2–8 %</td></tr>
+          </tbody>
+          <caption>Comparison on 1,800 frames and 15 IDs from a test recording. Computation time is about 9 ms per frame (with 3 people in the room).</caption>
+        </table>
+      </div>
+      <figure class="fig-block">
+        <div class="fig-frame"><img src="../img/gait-strip.en.svg" alt="3D skeletons of one walking person, shown every 0.4 seconds" width="600" height="360" loading="lazy"></div>
+        <figcaption><span class="fig-no">Fig. T2</span>3D skeleton while walking (real data, every 0.4 seconds).</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- T7 -->
+<section class="section" id="calibration">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T7</span><h2>Camera calibration</h2></header>
+    <div class="sec-body prose">
+      <ol>
+        <li><strong>Intrinsic parameters:</strong> The focal length and lens distortion (5 coefficients) are found for each camera. The reprojection error was 0.82–1.14 px.</li>
+        <li><strong>Relative pose of each pair:</strong> Each pair of neighboring cameras captures the checkerboard at the same time, and the relative position and orientation of the 2 cameras are found (with the intrinsic parameters fixed).</li>
+        <li><strong>Global optimization:</strong> The pairs are chained to set the initial positions of all cameras, and finally the observations from all pairs are optimized together (bundle adjustment). The offset that appears when the loop is closed is spread across the whole chain instead of piling up in one place.</li>
+      </ol>
+      <p>The coordinate system starts from the reference camera (C3) and is set by fitting the positions of all cameras to the measured shape of the room. The floor is at height 0, and the unit is mm.</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">Camera pair</th><th scope="col" class="n">Images</th><th scope="col" class="n">Reprojection error (RMS)</th><th scope="col">Role</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="n">C1 – C2</th><td class="n">23</td><td class="n">1.22 px</td><td class="cond">Chain</td></tr>
+            <tr><th scope="row" class="n">C2 – C3</th><td class="n">24</td><td class="n">1.12 px</td><td class="cond">Chain (reference camera)</td></tr>
+            <tr><th scope="row" class="n">C3 – C4</th><td class="n">26</td><td class="n">0.97 px</td><td class="cond">Chain</td></tr>
+            <tr><th scope="row" class="n">C4 – C5</th><td class="n">37</td><td class="n">0.95 px</td><td class="cond">Chain</td></tr>
+            <tr><th scope="row" class="n">C5 – C6</th><td class="n">23</td><td class="n">0.86 px</td><td class="cond">Chain</td></tr>
+            <tr><th scope="row" class="n">C1 – C6</th><td class="n">23</td><td class="n">0.98 px</td><td class="cond">Loop-closure check</td></tr>
+            <tr class="em"><th scope="row">After global optimization</th><td class="n"></td><td class="n">1.05 px</td><td class="cond">Loop-closure error 0.49° / 38 mm</td></tr>
+          </tbody>
+          <caption>Uncertainty of each camera's position relative to the reference camera is 1.4–2.6 mm, and of its orientation 0.018–0.025°. With the previous calibration method, the loop-closure error was about 8° / 1.1 m.</caption>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- T8 -->
+<section class="section" id="zone-rec">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T8</span><h2>Danger zone detection and synchronized recording</h2></header>
+    <div class="sec-body prose">
+      <h3>Danger zone detection</h3>
+      <ul>
+        <li>A zone is a box (ranges in X, Y and Z) in the room coordinate system. Z can be omitted: without a lower limit the zone starts at the floor, and without an upper limit it has no height limit.</li>
+        <li>Tracking gives the position of the head (nose), so each person is treated as a vertical line segment from the floor to the head. If X and Y are inside the zone and the segment overlaps the zone's height range, it counts as an "intrusion". Low zones are judged correctly whether the person is standing or sitting.</li>
+        <li>The alarm is raised after 0.2 seconds of continuous intrusion and cleared 1 second after the person leaves the zone. These settings keep the alarm from switching on and off repeatedly near the boundary.</li>
+        <li>Only people actually observed within the last 1 second are checked. A predicted position after a person is lost does not raise the alarm on its own.</li>
+        <li>Alarms are signaled by a warning sound, a red indicator and banner on the display screen, the launcher display and the log. Zones can be added or changed during operation.</li>
+        <li>The time from a person entering a zone to the alarm is about 0.55 seconds (about 0.35 seconds from capture to the 3D position + 0.2 seconds of confirmation). The confirmation time can be changed to suit the application.</li>
+        <li>Output to PLCs, signal towers, OPC UA and other systems is available on request.</li>
+        <li>It does not replace safety devices (emergency stop devices, safety fences, safety laser scanners, etc.) and is intended for use as a supplementary monitor.</li>
+      </ul>
+      <h3>Synchronized recording</h3>
+      <ul>
+        <li>Recording runs inside the capture process, so tracking does not need to stop.</li>
+        <li>With the recording start time as T0, frame k is assigned the image closest to time T0 + k / fps. The times used are the capture times recorded by the camera driver (V4L2).</li>
+        <li>Frames that do not arrive are filled with the previous image, so the number of frames matches across all camera files.</li>
+        <li>Encoding uses the GPU hardware encoder (NVENC) as the first choice. Even while recording 1080p video from 5 cameras, tracking speed drops by about 4 %.</li>
+        <li>With scheduled recording, which takes a start and end time, the interval [start, end) is recorded as exactly (end − start) × fps frames.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- T9 -->
+<section class="section" id="output">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T9</span><h2>Output specifications</h2></header>
+    <div class="sec-body prose">
+      <h3>UDP (JSON)</h3>
+      <p>One UDP packet is sent per frame. An empty list is sent even when no one is present, so it can also serve as a heartbeat. Several destinations can be set, and unicast, broadcast and multicast are supported (default port 9870).</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">Field</th><th scope="col">Description</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="n">v / type</th><td>Format version (1) and type</td></tr>
+            <tr><th scope="row" class="n">src</th><td>Host name of the sender</td></tr>
+            <tr><th scope="row" class="n">seq</th><td>Sequence number of the send (for detecting lost packets)</td></tr>
+            <tr><th scope="row" class="n">frame</th><td>Processing frame number</td></tr>
+            <tr><th scope="row" class="n">stamp / sent</th><td>Capture time and send time (UNIX seconds)</td></tr>
+            <tr><th scope="row" class="n">persons[].gid</th><td>Global ID</td></tr>
+            <tr><th scope="row" class="n">persons[].x, y, z</th><td>Position (mm, room coordinate system, floor at z = 0)</td></tr>
+            <tr><th scope="row" class="n">persons[].vx, vy, vz</th><td>Velocity (mm/s)</td></tr>
+            <tr><th scope="row" class="n">persons[].missed</th><td>Number of consecutive frames in which the person was lost (0 = observed in the current frame)</td></tr>
+            <tr><th scope="row" class="n">persons[].age</th><td>Number of frames the ID has existed</td></tr>
+            <tr><th scope="row" class="n">persons[].lids</th><td>Local ID in each camera (only when enabled in the settings)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Output in other formats, such as to PLCs, signal towers or OPC UA, is available on request.</p>
+      <h3>CSV</h3>
+      <p>Each row holds one person in one frame. The columns are <code>frame_seq, global_id, x_mm, y_mm, z_mm, missed_frames, age</code>.</p>
+      <h3>ROS 2 topics</h3>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th scope="col">Topic</th><th scope="col">Contents</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="n">/multicam/tracked_persons</th><td>3D position and velocity with ID, local IDs in each camera, face matching status</td></tr>
+            <tr><th scope="row" class="n">/multicam/matches</th><td>3D points for each frame (before tracking)</td></tr>
+            <tr><th scope="row" class="n">/cam{N}/detections</th><td>Bounding boxes, representative points, appearance features and 17 joints for each camera</td></tr>
+            <tr><th scope="row" class="n">/multicam/danger_zone/status</th><td>People intruding into each zone (JSON string)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- T10 -->
+<section class="section" id="evaluation">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T10</span><h2>Evaluation results</h2></header>
+    <div class="sec-body prose">
+      <p>Using 3 non-overlapping segments with ground-truth annotations from a test recording with 5 people, we measured the effect of removing each mechanism one at a time (ablation). Every configuration was played back in sync, one frame at a time, so that each processed exactly the same sequence of frames.</p>
+      <div class="table-scroll">
+        <table class="data wide">
+          <thead><tr>
+            <th scope="col">Metric</th>
+            <th scope="col" class="n">Full configuration</th>
+            <th scope="col">No strict check of<br>estimated points</th>
+            <th scope="col">No wait before<br>confirming IDs</th>
+            <th scope="col">No appearance<br>match condition</th>
+            <th scope="col">No recovery of<br>lost people</th>
+            <th scope="col">No local ID<br>voting</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row">IDF1 ↑</th><td class="n">0.848</td><td class="n">0.821</td><td class="n">0.799</td><td class="n">0.857</td><td class="n">0.703</td><td class="n">0.874</td></tr>
+            <tr><th scope="row">MOTA ↑</th><td class="n">0.894</td><td class="n">0.848</td><td class="n">0.782</td><td class="n">0.803</td><td class="n">0.627</td><td class="n">0.854</td></tr>
+            <tr><th scope="row">ID switches / 1,000 frames ↓</th><td class="n">6.67</td><td class="n">8.52</td><td class="n">10.4</td><td class="n">4.44</td><td class="n">11.9</td><td class="n">7.41</td></tr>
+            <tr><th scope="row">Ghost tracks / frame ↓</th><td class="n">0.25</td><td class="n">0.52</td><td class="n">0.77</td><td class="n">0.43</td><td class="n">1.81</td><td class="n">0.35</td></tr>
+            <tr><th scope="row">IDs assigned (5 actual people)</th><td class="n">5.00</td><td class="n">5.33</td><td class="n">5.67</td><td class="n">5.67</td><td class="n">20.3</td><td class="n">5.00</td></tr>
+          </tbody>
+          <caption>Average of 3 segments. Variation between segments is large (for example, IDF1 for the full configuration is ±0.098), so items with small differences are within the margin of error. For reproducibility, this evaluation was run with the ID retention mechanisms added in or after October 2026 (rejection of local ID conflicts, the appearance bank, face matching, etc.) disabled.</caption>
+        </table>
+      </div>
+      <p>"Recovery of lost people" has the largest effect: without it, the number of IDs rises from 5 to 20.3 and IDF1 falls from 0.85 to 0.70. Without the "wait before confirming IDs", ghost tracks triple. On the other hand, removing the "appearance match condition" or "local ID voting" lowered MOTA but slightly raised IDF1. The differences are small in the 5-person recording, and we expect these mechanisms to have a larger effect in scenes with more people.</p>
+      <h3>Visual check of crossings</h3>
+      <p>In the test recording made on November 4, 2026 at 17:55 (5 minutes, an average of 11.6 and a maximum of 14 people in the room), we detected 33 scenes in which two people came within 0.8 m of each other while crossing. For the 9 of these that fall in the 40 seconds from 105 to 145 seconds after the start, we visually checked the video 2 seconds before and after each crossing and confirmed that the IDs were not swapped in any of the 9. In 2 of them both people wore dark clothing, and in 1 a person was not visible to any camera for about 1 second just before the crossing. This is not a quantitative evaluation against ground truth, so the result is for reference only.</p>
+      <h3>Position accuracy</h3>
+      <p>The 3D position accuracy in the test environment is about 50 mm. This was found by comparison against positions measured with a 2D LiDAR (laser scanner) and a laser distance meter. The ablation also evaluated the offset when ground-truth positions are projected onto the images: median 36 px, RMS 49 px. For reference, a simulation that assumed a 2 px error in joint detection gave a 3D position error of 7.7 mm on average and 23 mm at the 95th percentile (calibration error not included).</p>
+    </div>
+  </div>
+</section>
+
+<!-- T11 -->
+<section class="section" id="limits">
+  <div class="wrap">
+    <header class="sec-head"><span class="sec-no">T11</span><h2>Known limitations</h2></header>
+    <div class="sec-body">
+      <ul class="limits">
+        <li><strong>IDs swap more easily when people sit close together</strong><span>When neighbors are about 0.5 m apart, the spacing between people in the image shrinks to 80–150 px, and association across cameras goes wrong more easily. Settings need to be tuned to the number of people and the layout.</span></li>
+        <li><strong>Short phantom tracks occasionally appear</strong><span>Even when the same data is processed again with the same settings, tiny variations in GPU computation cause a track of a person who does not exist (a ghost) to appear briefly in about 1 out of 4 runs.</span></li>
+        <li><strong>3D updates about 11 times per second</strong><span>With fast movements such as running or jumping, a person moves a long way between updates. With the high-accuracy setting (inference input 1280 px), the update rate drops by about 25 %.</span></li>
+        <li><strong>Untested conditions</strong><span>Outdoors, dark places, 7 or more cameras, and spaces larger than about 9 m square have not been tested. The configuration for the size of the space and the number of people is worked out according to your needs.</span></li>
+        <li><strong>Ubuntu is the only supported OS</strong><span>The system currently runs on Ubuntu (Linux). A Windows version is planned.</span></li>
+        <li><strong>ID numbers are reused</strong><span>The number of a person who has left may be assigned to someone else after a certain time. External systems should tell them apart by the duration (age) becoming smaller.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© 2026 MVT-3D · <a href="./">Home</a> · <a href="./#contact">Contact</a></p>
+    <p>The 3D data and figures on this page were created only from skeletons and coordinates reconstructed from test recordings. They contain no video that could identify individuals.</p>
+  </div>
+</footer>
+
+</body>
+</html>
