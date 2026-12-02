@@ -272,7 +272,7 @@
           <p>Each person in the space gets an ID, and their 3D position and velocity are output every frame. When a person goes out of view, the system predicts their position and waits, and the person keeps the same ID when they return. Brief "ghosts" caused by false detections are suppressed: an ID is not confirmed until the candidate has been observed continuously for a set time.</p>
           <dl class="specs">
             <div><dt>Output</dt><dd>ID, position x, y, z (mm), velocity (mm/s), observation status</dd></div>
-            <div><dt>Position accuracy</dt><dd>about 50 mm (measured against a 2D LiDAR and a laser distance meter)</dd></div>
+            <div><dt>Position accuracy</dt><dd>about 50 mm mean error with the person standing still (measured against a Hokuyo 2D LiDAR and a laser distance meter)</dd></div>
             <div><dt>Update rate</dt><dd>11.6 fps (with 5 people in the room)</dd></div>
             <div><dt>New ID confirmed</dt><dd>after 1.5 s of continuous observation</dd></div>
             <div><dt>Temporary loss</dt><dd>Same ID if observed again nearby within 30 s. Within 5 min, also matched by appearance features</dd></div>
@@ -604,7 +604,7 @@
         <table class="data">
           <thead><tr><th scope="col">Item</th><th scope="col" class="n">Value</th><th scope="col">Conditions</th></tr></thead>
           <tbody>
-            <tr class="em"><th scope="row">3D position accuracy</th><td class="n">about 50 mm</td><td class="cond">Measured in the test environment against positions measured with a 2D LiDAR (laser scanner) and a laser distance meter</td></tr>
+            <tr class="em"><th scope="row">3D position accuracy</th><td class="n">about 50 mm</td><td class="cond">Mean error with the person standing still. Measured in the test environment against positions measured with a Hokuyo 2D LiDAR (laser scanner) and a laser distance meter</td></tr>
             <tr><th scope="row">3D result update rate</th><td class="n">11.6 per second</td><td class="cond">5 people, 6 cameras at 1920×1080, inference input 960 px, average over 3,549 frames</td></tr>
             <tr><th scope="row">Latency from capture to 3D output</th><td class="n">mean 351 ms<br>P95 455 ms</td><td class="cond">Same as above</td></tr>
             <tr><th scope="row">ID consistency (IDF1)</th><td class="n">0.85</td><td class="cond">5 people, average of 3 annotated segments. Fixed configuration for evaluation※</td></tr>
@@ -669,7 +669,7 @@
               <td><b class="mk">×</b><span>Shape alone cannot tell people apart</span></td>
               <td><b class="mk">○</b><span>Told apart by marker layout</span></td></tr>
             <tr><th scope="row">Position accuracy</th>
-              <td class="col-us"><b class="mk">○</b><span>about 50 mm</span></td>
+              <td class="col-us"><b class="mk">○</b><span>about 50 mm (mean, standing still)</span></td>
               <td><b class="mk">△</b><span>about 10–30 cm</span></td>
               <td><b class="mk">△</b><span>Drops with distance</span></td>
               <td><b class="mk">○</b><span>A few cm</span></td>
@@ -876,7 +876,7 @@
         </details>
         <details>
           <summary>How accurate is the position?</summary>
-          <div class="answer"><p>The 3D position accuracy in the test environment is about 50 mm. This value was obtained by comparison against positions measured with a 2D LiDAR (laser scanner) and a laser distance meter. The camera calibration error, measured as loop closure, is 0.49° / 38 mm.</p></div>
+          <div class="answer"><p>In the test environment, the 3D position has a mean error of about 50 mm with the person standing still. This value was obtained by comparison against positions measured with a Hokuyo 2D LiDAR (laser scanner) and a laser distance meter. The camera calibration error, measured as loop closure, is 0.49° / 38 mm.</p></div>
         </details>
         <details>
           <summary>How long does it take from when a person enters a danger zone until the alarm sounds?</summary>

@@ -272,7 +272,7 @@
           <p>为空间内的每个人分配 ID，每帧输出三维位置和速度。对暂时看不到的人，系统一边预测其位置一边等待，回来后沿用原 ID。误检产生的瞬间“幽灵”，通过“连续观测一段时间后才确认 ID”来抑制。</p>
           <dl class="specs">
             <div><dt>输出</dt><dd>ID，位置 x、y、z（mm），速度（mm/s），观测状态</dd></div>
-            <div><dt>位置精度</dt><dd>约 50 mm（以 2D 激光雷达、激光测距仪为基准实测）</dd></div>
+            <div><dt>位置精度</dt><dd>约 50 mm（人物静止时的平均误差；以 Hokuyo 2D 激光雷达、激光测距仪为基准实测）</dd></div>
             <div><dt>更新频率</dt><dd>11.6 fps（室内 5 人时）</dd></div>
             <div><dt>新 ID 的确认</dt><dd>连续观测到 1.5 秒时</dd></div>
             <div><dt>暂时消失</dt><dd>30 秒内在附近再次观测到，则沿用原 ID。5 分钟内还会用外观特征比对</dd></div>
@@ -604,7 +604,7 @@
         <table class="data">
           <thead><tr><th scope="col">项目</th><th scope="col" class="n">数值</th><th scope="col">条件</th></tr></thead>
           <tbody>
-            <tr class="em"><th scope="row">3D 位置精度</th><td class="n">约 50 mm</td><td class="cond">以 2D 激光雷达（激光扫描仪）和激光测距仪测得的位置为基准，在验证环境中实测</td></tr>
+            <tr class="em"><th scope="row">3D 位置精度</th><td class="n">约 50 mm</td><td class="cond">人物静止时的平均误差。以 Hokuyo 2D 激光雷达（激光扫描仪）和激光测距仪测得的位置为基准，在验证环境中实测</td></tr>
             <tr><th scope="row">3D 结果更新频率</th><td class="n">11.6 次/秒</td><td class="cond">5 人，6 台 1920×1080，推理输入 960 px，3,549 帧的平均值</td></tr>
             <tr><th scope="row">从拍摄到 3D 输出的延迟</th><td class="n">平均 351 ms<br>P95 455 ms</td><td class="cond">同上</td></tr>
             <tr><th scope="row">ID 一致性（IDF1）</th><td class="n">0.85</td><td class="cond">5 人，3 段带真值标注片段的平均值。评估用固定配置※</td></tr>
@@ -669,7 +669,7 @@
               <td><b class="mk">×</b><span>仅凭轮廓无法区分</span></td>
               <td><b class="mk">○</b><span>靠标记点布置区分</span></td></tr>
             <tr><th scope="row">位置精度</th>
-              <td class="col-us"><b class="mk">○</b><span>约 50 mm</span></td>
+              <td class="col-us"><b class="mk">○</b><span>约 50 mm（静止时的平均误差）</span></td>
               <td><b class="mk">△</b><span>10～30 cm 左右</span></td>
               <td><b class="mk">△</b><span>距离越远越低</span></td>
               <td><b class="mk">○</b><span>几 cm</span></td>
@@ -876,7 +876,7 @@
         </details>
         <details>
           <summary>位置精度如何？</summary>
-          <div class="answer"><p>验证环境中的 3D 位置精度约 50 mm，是与 2D 激光雷达（激光扫描仪）和激光测距仪测得的位置比较得出的。相机标定误差以闭环计为 0.49° ／ 38 mm。</p></div>
+          <div class="answer"><p>验证环境中，人物静止时的 3D 位置平均误差约 50 mm，是与 Hokuyo 2D 激光雷达（激光扫描仪）和激光测距仪测得的位置比较得出的。相机标定误差以闭环计为 0.49° ／ 38 mm。</p></div>
         </details>
         <details>
           <summary>人进入危险区域后，多少秒报警？</summary>
